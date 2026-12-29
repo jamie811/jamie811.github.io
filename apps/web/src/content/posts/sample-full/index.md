@@ -1,6 +1,7 @@
 ---
 id: sample-full
 slug: sample-full
+previousSlugs: [sample-old]
 title: "[샘플] 모든 항목을 채운 글"
 description: 화면과 콘텐츠 구조를 확인하기 위한 가짜 글입니다.
 summary: 이 글은 가짜입니다. 핵심 요약, 참고 자료, 기술 버전이 화면에 표시되는지 확인하는 데 사용합니다.

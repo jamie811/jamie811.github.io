@@ -15,6 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
+    outputs:
+      noindex: ${{ steps.settings.outputs.noindex }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -31,6 +33,11 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Verify build
         run: npm run check
+      - name: Read site settings
+        id: settings
+        run: |
+          noindex="$(node --input-type=module -e "import { siteConfig } from './apps/web/site.config.mjs'; console.log(siteConfig.noindex)")"
+          echo "noindex=$noindex" >> "$GITHUB_OUTPUT"
       - name: Upload verified static site
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4.0.0
         with:
@@ -53,13 +60,14 @@ jobs:
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
           EXPECTED_COMMIT: ${{ github.sha }}
+          EXPECTED_NOINDEX: ${{ needs.build.outputs.noindex }}
         run: |
           set -euo pipefail
           for attempt in $(seq 1 12); do
             if curl --silent --show-error --fail --max-time 15 "${PAGE_URL%/}/release.json?commit=${EXPECTED_COMMIT}" -o release.json &&
               node -e 'const data=JSON.parse(require("node:fs").readFileSync("release.json","utf8")); if(data.schemaVersion!==1||data.commit!==process.env.EXPECTED_COMMIT)process.exit(1)' &&
               curl --silent --show-error --fail --max-time 15 "${PAGE_URL%/}/" -o index.html &&
-              grep -q 'noindex, nofollow' index.html; then
+              [ "$(grep -q 'noindex, nofollow' index.html && echo true || echo false)" = "$EXPECTED_NOINDEX" ]; then
               echo "Verified live test site for $EXPECTED_COMMIT"
               exit 0
             fi

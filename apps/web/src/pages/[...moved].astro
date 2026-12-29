@@ -1,0 +1,41 @@
+---
+/** 이전 주소(previousSlugs)를 새 주소로 보낸다. GitHub Pages는 서버에서 301로 이동시킬 수 없다. */
+import { siteConfig } from '../../site.config.mjs';
+import { getPosts, getProjects, getSite } from '../lib/content';
+
+export const getStaticPaths = async () => {
+  const [posts, projects] = await Promise.all([getPosts(), getProjects()]);
+  const moved = (folder: string, items: typeof posts | typeof projects) =>
+    items.flatMap(({ entry, url }) =>
+      entry.data.previousSlugs.map((slug) => ({
+        params: { moved: `${folder}/${slug}` },
+        props: { title: entry.data.title, url },
+      })),
+    );
+  return [...moved('blog', posts), ...moved('projects', projects)];
+};
+
+interface Props {
+  title: string;
+  url: string;
+}
+const { title, url } = Astro.props;
+const site = await getSite();
+---
+
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{`${title} | ${site.name}`}</title>
+    <meta name="description" content="주소가 바뀐 글입니다." />
+    {siteConfig.noindex && <meta name="robots" content="noindex, nofollow" />}
+    <meta http-equiv="refresh" content={`0;url=${url}`} />
+    <link rel="canonical" href={new URL(url, siteConfig.url).href} />
+  </head>
+  <body>
+    <h1>주소가 바뀌었습니다</h1>
+    <p><a href={url}>{title}</a></p>
+  </body>
+</html>

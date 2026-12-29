@@ -75,6 +75,11 @@ export const getProjects = async (): Promise<Project[]> => {
   return projects.sort(newestFirst);
 };
 
+export const getAbout = async () => {
+  const entry = required(await getEntry('pages', 'about'), 'pages/about');
+  return { entry, publishedAt: publishedAt('page', entry.id) };
+};
+
 /** 대표로 지정한 항목을 앞에 두고 나머지를 최신순으로 채운다. */
 export const featuredFirst = <T extends { entry: { data: { featured: boolean } } }>(items: T[]): T[] => [
   ...items.filter(({ entry }) => entry.data.featured),

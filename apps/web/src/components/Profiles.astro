@@ -1,0 +1,29 @@
+---
+import { describeProfile } from '../lib/profiles';
+
+interface Props {
+  urls: string[];
+}
+const profiles = Astro.props.urls.map((url) => ({ url, ...describeProfile(url) }));
+---
+
+{
+  profiles.length > 0 && (
+    <ul aria-label="계정" class="-ml-2.5 flex flex-wrap items-center">
+      {profiles.map(({ url, name, icon }) => (
+        <li>
+          <a href={url} rel="me" class="quiet-link flex min-h-11 min-w-11 items-center justify-center px-2.5 text-text">
+            {icon ? (
+              <>
+                <svg viewBox="0 0 24 24" class="size-6" fill="currentColor" aria-hidden="true"><path d={icon} /></svg>
+                <span class="sr-only">{name}</span>
+              </>
+            ) : (
+              name
+            )}
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
+}

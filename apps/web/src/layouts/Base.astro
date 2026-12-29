@@ -1,17 +1,30 @@
 ---
+import defaultImage from '../assets/og.png';
 import Logo from '../components/Logo.astro';
 import ThemeToggle from '../components/ThemeToggle.astro';
 import { getSite } from '../lib/content';
+import { serializeJsonLd } from '../lib/seo';
 import { siteConfig } from '../../site.config.mjs';
 import '../styles/global.css';
 
 interface Props {
   title?: string;
   description?: string;
+  canonical?: string | undefined;
+  /** 공유할 때 보이는 이미지. 없으면 사이트 기본 이미지 */
+  image?: { url: string; alt: string } | undefined;
+  article?: { publishedAt: string; modifiedAt: string } | undefined;
+  jsonLd?: Record<string, unknown>[];
+  /** 주소가 정해지지 않은 화면(404) */
+  missing?: boolean;
 }
 
 const site = await getSite();
-const { title, description = site.description } = Astro.props;
+const { title, description = site.defaultSeo?.description ?? site.description, article, jsonLd = [], missing } = Astro.props;
+const fullTitle = title ? `${title} | ${site.name}` : (site.defaultSeo?.title ?? site.name);
+const absolute = (path: string) => new URL(path, siteConfig.url).href;
+const canonical = Astro.props.canonical ?? absolute(Astro.url.pathname);
+const image = Astro.props.image ?? { url: defaultImage.src, alt: `${site.name} 로고와 수평선 위로 떠오르는 해` };
 const menu = [
   ['Home', '/'],
   ['Blog', '/blog/'],
@@ -31,9 +44,35 @@ const current = (href: string) => {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    {siteConfig.noindex && <meta name="robots" content="noindex, nofollow" />}
-    <title>{title ? `${title} | ${site.name}` : site.name}</title>
+    {(siteConfig.noindex || missing) && <meta name="robots" content="noindex, nofollow" />}
+    <title>{fullTitle}</title>
     <meta name="description" content={description} />
+    {
+      !missing && (
+        <>
+          <link rel="canonical" href={canonical} />
+          <meta property="og:type" content={article ? 'article' : 'website'} />
+          <meta property="og:site_name" content={site.name} />
+          <meta property="og:locale" content="ko_KR" />
+          <meta property="og:title" content={title ?? fullTitle} />
+          <meta property="og:description" content={description} />
+          <meta property="og:url" content={canonical} />
+          <meta property="og:image" content={absolute(image.url)} />
+          <meta property="og:image:alt" content={image.alt} />
+          <meta name="twitter:card" content="summary_large_image" />
+        </>
+      )
+    }
+    {
+      article && (
+        <>
+          <meta property="article:published_time" content={article.publishedAt} />
+          <meta property="article:modified_time" content={article.modifiedAt} />
+        </>
+      )
+    }
+    {jsonLd.map((data) => <script is:inline type="application/ld+json" set:html={serializeJsonLd(data)} />)}
+    <link rel="alternate" type="application/rss+xml" title={site.name} href="/rss.xml" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     {/* 첫 화면이 깜빡이지 않도록 그리기 전에 테마를 정한다. scripts/theme.ts와 같은 규칙이다. */}
@@ -84,7 +123,8 @@ const current = (href: string) => {
     <footer class="border-t border-line">
       <div class="shell flex flex-col gap-4 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
         <p>
-          © {site.name} · <a class="quiet-link underline underline-offset-4" href={site.author.page}>{site.author.name}</a>
+          © {site.name} · <a class="quiet-link underline underline-offset-4" href={site.author.page}>{site.author.name}</a> ·{' '}
+          <a class="quiet-link underline underline-offset-4" href="/rss.xml">RSS</a>
         </p>
         <ThemeToggle />
       </div>

@@ -1,0 +1,12 @@
+---
+import PageHeader from '../components/PageHeader.astro';
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="페이지를 찾을 수 없습니다" description="주소가 바뀌었거나 없는 페이지입니다." missing>
+  <PageHeader title="페이지를 찾을 수 없습니다" description="주소가 바뀌었거나 없는 페이지입니다. 찾는 글이 있으면 검색해 보세요." />
+  <ul class="shell flex gap-x-6">
+    <li><a class="block py-2 text-link underline underline-offset-4" href="/search/">글 검색</a></li>
+    <li><a class="block py-2 text-link underline underline-offset-4" href="/blog/">전체 글</a></li>
+  </ul>
+</Base>
