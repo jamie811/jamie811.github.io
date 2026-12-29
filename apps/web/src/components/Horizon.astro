@@ -3,66 +3,97 @@
 ---
 
 <div class="horizon" data-horizon>
-  <div class="shell horizon-inner"><slot /></div>
-  <div class="shell sky" aria-hidden="true">
-    <svg viewBox="-80 -190 160 320" width="160" height="320" class="sun">
-      <defs>
-        <clipPath id="above"><rect x="-80" y="-190" width="160" height="190"></rect></clipPath>
-        <clipPath id="below"><rect x="-80" y="0" width="160" height="132"></rect></clipPath>
-      </defs>
-      <g clip-path="url(#above)"><circle data-sun r="64" fill="var(--sun)"></circle></g>
-      <g clip-path="url(#below)">
-        <circle data-sun r="63.25" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="2 6"></circle>
-      </g>
-    </svg>
+  <div class="shell title"><slot name="title" /></div>
+  <div class="shell body"><slot /></div>
+  <div class="line" aria-hidden="true">
+    <div class="shell sky">
+      <svg viewBox="-80 -190 160 322" class="sun">
+        <defs>
+          <clipPath id="above"><rect x="-80" y="-190" width="160" height="190"></rect></clipPath>
+          <clipPath id="below"><rect class="below" x="-80" y="0" width="160"></rect></clipPath>
+        </defs>
+        <g clip-path="url(#above)"><circle data-sun r="64" fill="var(--sun)"></circle></g>
+        <g clip-path="url(#below)">
+          <circle data-sun r="63.25" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="2 6"></circle>
+        </g>
+      </svg>
+    </div>
   </div>
-  <div class="line"></div>
   <p class="shell remaining text-[0.9375rem] text-sub"><span data-remaining>&nbsp;</span></p>
 </div>
 
 <style>
   .horizon {
-    position: relative;
-    display: grid;
-    grid-template-rows: auto auto 8.5rem;
+    display: flex;
+    flex-direction: column;
   }
 
-  .horizon-inner {
+  /* 좁은 화면: 해가 제목 뒤에 겹친다. 작은 글씨는 해와 겹치지 않도록 수평선 아래에 둔다. */
+  .title {
     position: relative;
     z-index: 1;
-    padding-block: 3.5rem 13rem;
+    padding-block: 5.5rem 1.75rem;
+  }
+
+  /* 밝은 제목이 주황색 위에서도 읽히도록 흰색으로 올린다. */
+  :global([data-theme='dark']) .title {
+    color: #fff;
   }
 
   .line {
-    height: 1px;
-    background: var(--muted);
-    opacity: 0.55;
-  }
-
-  .remaining {
-    padding-top: 1rem;
+    position: relative;
+    border-top: 1px solid color-mix(in srgb, var(--muted) 55%, transparent);
   }
 
   .sky {
     position: absolute;
-    inset-inline: 0;
-    bottom: 8.5rem;
+    inset: 0 0 auto;
     height: 0;
   }
 
   .sun {
     position: absolute;
-    top: -190px;
-    right: 1.25rem;
+    top: -191px;
+    right: 4.5rem;
+    width: 160px;
+    height: 322px;
+  }
+
+  /* 점선이 남은 시간 글자를 가리므로 넓은 화면에서만 보여준다. */
+  .below {
+    height: 0;
+  }
+
+  .remaining {
+    padding-block: 0.625rem 0;
+  }
+
+  .body {
+    order: 1;
+    padding-top: 1.75rem;
   }
 
   @media (width >= 48rem) {
-    .horizon-inner {
-      padding-block: 6.5rem 5rem;
+    .title {
+      padding-block: 6.5rem 0;
+    }
+
+    .body {
+      order: 0;
+      padding-block: 1.25rem 5rem;
     }
 
     .sun {
       right: 4rem;
+    }
+
+    .below {
+      height: 132px;
+    }
+
+    .remaining {
+      min-height: 8.5rem;
+      padding-top: 1rem;
     }
   }
 </style>
