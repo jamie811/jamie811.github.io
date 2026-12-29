@@ -27,7 +27,12 @@ const period = formatPeriod(periodStart, periodEnd);
 const allLinks = [...(demoUrl ? [{ label: '데모', url: demoUrl }] : []), ...links];
 ---
 
-<Entry {...project.entry.data} publishedAt={project.publishedAt} headings={headings}>
+<Entry
+  {...project.entry.data}
+  publishedAt={project.publishedAt}
+  headings={headings}
+  section={{ name: 'Projects', path: '/projects/' }}
+>
   <p slot="eyebrow" class="text-[0.9375rem]">
     <a class="quiet-link text-sub underline underline-offset-4" href="/projects/">프로젝트</a>
   </p>

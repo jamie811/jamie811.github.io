@@ -24,7 +24,13 @@ const { post, related } = Astro.props;
 const { Content, headings } = await render(post.entry);
 ---
 
-<Entry {...post.entry.data} publishedAt={post.publishedAt} headings={headings}>
+<Entry
+  {...post.entry.data}
+  publishedAt={post.publishedAt}
+  headings={headings}
+  section={{ name: 'Blog', path: '/blog/' }}
+  articleTags={post.tags.map(({ name }) => name)}
+>
   <p slot="eyebrow" class="text-[0.9375rem] text-muted">
     <a class="quiet-link text-sub underline underline-offset-4" href={`/blog/?category=${post.category.id}`}>{post.category.name}</a>
     {

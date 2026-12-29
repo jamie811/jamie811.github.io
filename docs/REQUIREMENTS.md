@@ -10,7 +10,7 @@
 | ID | 기능 | 완료 기준 | 우선순위 | 단계 |
 |---|---|---|---|---|
 | PUB-01 | 헤더·푸터 | 5개 메뉴, 현재 메뉴 표시, 모바일 메뉴, 키보드 이동 | P0 | 1 |
-| PUB-02 | Home | 소개, 대표·최신 글 표시. 프로젝트는 Projects 메뉴에서만 표시. 미발행 글 없음 | P0 | 1 |
+| PUB-02 | Home | 블로그 이름, 계정 아이콘(GitHub, LinkedIn 등), 대표·최신 글 표시. 프로젝트는 Projects 메뉴에서만 표시. 미발행 글 없음 | P0 | 1 |
 | PUB-03 | Blog 목록 | 최신순, 카테고리·태그 필터, 페이지 이동, 빈 결과 화면. 필터 상태가 URL에 남음 | P0 | 1 |
 | PUB-04 | 글 상세 | 제목, 설명, 작성자, 발행·수정일, 분류, 목차, 코드 강조·복사, 이미지, 관련 글. 값이 있으면 핵심 요약, 사용 기술·버전, 참고 자료 표시 | P0 | 1 |
 | PUB-05 | Projects | 목록과 상세(역할, 문제, 설계, 성과, 한계, 기술, 링크) | P0 | 1 |
@@ -45,7 +45,7 @@ SEO는 검색 결과 노출, GEO는 AI 답변에서 출처로 인용되는 것�
 | 검색엔진 | Googlebot, Bingbot, Yeti(네이버) | 허용 |
 | AI 검색 | OAI-SearchBot, Claude-SearchBot, PerplexityBot | 허용 |
 | 사용자 요청 | ChatGPT-User, Claude-User | 허용. 서비스에 따라 `robots.txt`를 따르지 않을 수 있음 |
-| AI 학습 | GPTBot, ClaudeBot, Google-Extended | **[미정]** 1-6 전에 사용자가 결정 |
+| AI 학습 | GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot 등 | **차단 요청** (2026-12-29 사용자 결정). 전체 목록은 `apps/web/src/lib/seo.ts` |
 
 - 이름과 동작은 바뀔 수 있으므로 1-6 구현 시점에 각 서비스의 공식 문서로 다시 확인한다.
 - `robots.txt`는 요청일 뿐 접근을 막지 못한다. 비공개 콘텐츠는 공개 저장소와 배포물에 넣지 않는 방법으로만 보호한다.

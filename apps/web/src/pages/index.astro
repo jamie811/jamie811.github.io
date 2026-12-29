@@ -1,22 +1,20 @@
 ---
 import Horizon from '../components/Horizon.astro';
+import Profiles from '../components/Profiles.astro';
 import PostRow from '../components/PostRow.astro';
 import Base from '../layouts/Base.astro';
+import { siteConfig } from '../../site.config.mjs';
 import { featuredFirst, getPosts, getSite } from '../lib/content';
+import { websiteJsonLd } from '../lib/seo';
 
 const site = await getSite();
 const posts = featuredFirst(await getPosts()).slice(0, 10);
 ---
 
-<Base>
+<Base jsonLd={[websiteJsonLd(site, new URL(siteConfig.url))]}>
   <Horizon>
     <h1 slot="title" class="text-[2.75rem] leading-[1.25] tracking-[-0.03em] sm:text-6xl sm:leading-[1.2]">{site.name}</h1>
-    <p class="max-w-[30rem] text-lg text-sub">
-      {site.author.name}이 실무와 개인 프로젝트에서 만난 문제를 어떻게 풀었는지 기록합니다. 개발, 데이터, AI를 다룹니다.
-    </p>
-    <p class="mt-4 sm:mt-6">
-      <a href={site.author.page} class="text-link underline underline-offset-4">{site.author.name} 소개</a>
-    </p>
+    <Profiles urls={site.author.profiles} />
   </Horizon>
 
   {

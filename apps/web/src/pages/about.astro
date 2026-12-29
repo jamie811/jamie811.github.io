@@ -1,20 +1,26 @@
 ---
-import { getEntry, render } from 'astro:content';
+import { render } from 'astro:content';
 import PageHeader from '../components/PageHeader.astro';
 import Base from '../layouts/Base.astro';
-import { getSite } from '../lib/content';
+import { getAbout, getSite } from '../lib/content';
+import { describeProfile } from '../lib/profiles';
+import { profileJsonLd } from '../lib/seo';
+import { siteConfig } from '../../site.config.mjs';
 
 const site = await getSite();
-const page = await getEntry('pages', 'about');
-if (!page) throw new Error('소개 페이지가 없습니다: pages/about');
+const { entry: page } = await getAbout();
 const { Content } = await render(page);
 const links = [
   ...site.links,
-  ...site.author.profiles.map((url) => ({ label: url.replace(/^https:\/\/(www\.)?/, ''), url })),
+  ...site.author.profiles.map((url) => ({ label: describeProfile(url).name, url })),
 ];
 ---
 
-<Base title={page.data.title} description={page.data.description}>
+<Base
+  title={page.data.seo?.title ?? page.data.title}
+  description={page.data.seo?.description ?? page.data.description}
+  jsonLd={[profileJsonLd(site.author, new URL(siteConfig.url))]}
+>
   <PageHeader title={site.author.name} description={page.data.description} />
   <div class="shell">
     <div class="prose max-w-[42.5rem]"><Content /></div>
