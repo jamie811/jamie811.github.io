@@ -1,6 +1,6 @@
 # @blog/publisher
 
-콘텐츠 검증기. 공개본 생성과 발행은 1-7에서 추가한다.
+콘텐츠 검증, 공개본 생성, 반영, 공개 확인을 맡는다. 발행 workflow는 비공개 저장소에서 실행하고 이 코드를 가져다 쓴다.
 
 ```bash
 node packages/publisher/src/cli.ts source ../tech-blog-content  # 비공개 원본
