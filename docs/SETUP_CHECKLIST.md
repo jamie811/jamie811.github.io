@@ -5,7 +5,7 @@
 
 ## 완료
 
-- [x] 블로그명: 무언가를 알아버렸다
+- [x] 블로그명: 해 뜰 때까지
 - [x] 공개 저장소 `jamie811/jamie811.github.io` 생성
 - [x] 비공개 저장소 `jamie811/tech-blog-content` 생성
 - [x] Pages 배포 소스를 GitHub Actions로 설정

@@ -28,3 +28,5 @@ secrets/
 *.sqlite-shm
 # local npm debug output and build reports
 npm-debug.log*
+# agent skills installed locally
+.agents/skills/*/

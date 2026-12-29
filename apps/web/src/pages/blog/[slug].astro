@@ -1,0 +1,50 @@
+---
+import { render } from 'astro:content';
+import PostRow from '../../components/PostRow.astro';
+import Entry from '../../layouts/Entry.astro';
+import { getPosts, type Post } from '../../lib/content';
+import { pickRelated } from '../../lib/related';
+
+export const getStaticPaths = async () => {
+  const posts = await getPosts();
+  return posts.map((post) => {
+    const related = pickRelated(
+      post.entry.data,
+      posts.map(({ entry }) => entry.data),
+    ).flatMap(({ id }) => posts.find(({ entry }) => entry.id === id) ?? []);
+    return { params: { slug: post.entry.data.slug }, props: { post, related } };
+  });
+};
+
+interface Props {
+  post: Post;
+  related: Post[];
+}
+const { post, related } = Astro.props;
+const { Content, headings } = await render(post.entry);
+---
+
+<Entry {...post.entry.data} publishedAt={post.publishedAt} headings={headings}>
+  <p slot="eyebrow" class="text-[0.9375rem] text-muted">
+    <a class="quiet-link text-sub underline underline-offset-4" href={`/blog/?category=${post.category.id}`}>{post.category.name}</a>
+    {
+      post.tags.map(({ id, name }) => (
+        <>
+          <span aria-hidden="true"> · </span>
+          <a class="quiet-link" href={`/blog/?tag=${id}`}>{name}</a>
+        </>
+      ))
+    }
+  </p>
+  <Content />
+  {
+    related.length > 0 && (
+      <section slot="after" aria-labelledby="related" class="mt-16 border-t border-line pt-8">
+        <h2 id="related" class="text-lg">관련 글</h2>
+        <ul class="divide-y divide-line">
+          {related.map((item) => <li><PostRow post={item} level="h3" /></li>)}
+        </ul>
+      </section>
+    )
+  }
+</Entry>

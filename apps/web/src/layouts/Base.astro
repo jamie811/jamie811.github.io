@@ -1,0 +1,93 @@
+---
+import Logo from '../components/Logo.astro';
+import ThemeToggle from '../components/ThemeToggle.astro';
+import { getSite } from '../lib/content';
+import { siteConfig } from '../../site.config.mjs';
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const site = await getSite();
+const { title, description = site.description } = Astro.props;
+const menu = [
+  ['Home', '/'],
+  ['Blog', '/blog/'],
+  ['Projects', '/projects/'],
+  ['About', '/about/'],
+  ['Search', '/search/'],
+] as const;
+const path = Astro.url.pathname;
+const current = (href: string) => {
+  if (path === href) return 'page';
+  return href !== '/' && path.startsWith(href) ? 'true' : undefined;
+};
+---
+
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {siteConfig.noindex && <meta name="robots" content="noindex, nofollow" />}
+    <title>{title ? `${title} | ${site.name}` : site.name}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    {/* 첫 화면이 깜빡이지 않도록 그리기 전에 테마를 정한다. scripts/theme.ts와 같은 규칙이다. */}
+    <script is:inline>
+      (() => {
+        let theme;
+        try {
+          theme = localStorage.getItem('theme');
+        } catch {
+          // 저장소를 쓸 수 없으면 시스템 설정을 따른다.
+        }
+        const dark = theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script>
+  </head>
+  <body class="flex flex-col">
+    <a
+      href="#content"
+      class="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-10 focus:rounded-md focus:bg-surface focus:px-4 focus:py-2"
+    >
+      본문으로 건너뛰기
+    </a>
+
+    <header class="shell flex flex-col gap-1 pt-5 sm:flex-row sm:items-center sm:justify-between sm:pt-6">
+      <a href="/" class="-my-2 flex self-start py-2 sm:self-center" aria-label={`${site.name} 첫 화면`}><Logo name={site.name} /></a>
+      <nav aria-label="주 메뉴" class="-mx-2">
+        <ul class="flex flex-wrap">
+          {
+            menu.map(([label, href]) => (
+              <li>
+                <a
+                  href={href}
+                  aria-current={current(href)}
+                  class="quiet-link block px-2 py-2.5 text-[0.9375rem] text-sub aria-[current]:font-bold aria-[current]:text-text sm:px-3"
+                >
+                  {label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+    </header>
+
+    <main id="content" tabindex="-1" class="grow pb-24 outline-none"><slot /></main>
+
+    <footer class="border-t border-line">
+      <div class="shell flex flex-col gap-4 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
+        <p>
+          © {site.name} · <a class="quiet-link underline underline-offset-4" href={site.author.page}>{site.author.name}</a>
+        </p>
+        <ThemeToggle />
+      </div>
+    </footer>
+  </body>
+</html>

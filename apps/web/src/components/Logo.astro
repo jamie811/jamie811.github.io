@@ -1,0 +1,13 @@
+---
+import symbol from '../assets/logo/symbol.svg?url';
+
+interface Props {
+  name: string;
+}
+const { name } = Astro.props;
+---
+
+<span class="inline-flex items-center gap-2.5">
+  <img src={symbol} alt="" width="28" height="28" />
+  <span class="text-lg leading-none font-bold">{name}</span>
+</span>

@@ -1,0 +1,120 @@
+---
+/** 글과 프로젝트 상세가 함께 쓰는 본문 틀 */
+import type { ImageMetadata, MarkdownHeading } from 'astro';
+import { Image } from 'astro:assets';
+import Toc from '../components/Toc.astro';
+import { getSite } from '../lib/content';
+import { koreanDate, shortDate } from '../lib/dates';
+import Base from './Base.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  summary?: string | undefined;
+  publishedAt: string;
+  updatedAt?: string | undefined;
+  cover?: { src: ImageMetadata; alt: string } | undefined;
+  headings: MarkdownHeading[];
+  technologyVersions: { name: string; version: string }[];
+  references: { title: string; url: string; publisher?: string | undefined; accessedAt?: string | undefined }[];
+}
+
+const site = await getSite();
+const { title, description, summary, publishedAt, updatedAt, cover, headings, technologyVersions, references } =
+  Astro.props;
+const updated = updatedAt && koreanDate(updatedAt) > koreanDate(publishedAt) ? updatedAt : undefined;
+---
+
+<Base title={title} description={description}>
+  <div class="shell grid gap-x-16 xl:grid-cols-[42.5rem_12rem] xl:justify-between">
+    <article class="w-full max-w-[42.5rem] min-w-0">
+      <header class="pt-14 sm:pt-20">
+        <slot name="eyebrow" />
+        <h1 class="mt-3 text-[1.875rem] tracking-[-0.02em] sm:text-[2.5rem] sm:leading-[1.3]">{title}</h1>
+        <p class="mt-4 text-lg text-sub">{description}</p>
+        <p class="mt-6 text-[0.9375rem] text-muted">
+          <a href={site.author.page} class="quiet-link text-sub underline underline-offset-4">{site.author.name}</a>
+          <span aria-hidden="true"> · </span>
+          <time datetime={koreanDate(publishedAt)}>{shortDate(publishedAt)}</time>
+          {
+            updated && (
+              <>
+                <span aria-hidden="true"> · </span>
+                <time datetime={koreanDate(updated)}>{shortDate(updated)}</time> 수정
+              </>
+            )
+          }
+        </p>
+        <slot name="facts" />
+      </header>
+
+      {
+        cover && (
+          <Image
+            src={cover.src}
+            alt={cover.alt}
+            widths={[400, 680, 1360]}
+            sizes="(min-width: 44rem) 42.5rem, calc(100vw - 2.5rem)"
+            loading="eager"
+            fetchpriority="high"
+            class="mt-10 h-auto w-full rounded-lg"
+          />
+        )
+      }
+
+      <div class="mt-10 space-y-4">
+        {
+          summary && (
+            <section aria-labelledby="summary" class="rounded-lg bg-surface px-5 py-4">
+              <h2 id="summary" class="text-[0.9375rem]">핵심 요약</h2>
+              <p class="mt-1">{summary}</p>
+            </section>
+          )
+        }
+        <Toc headings={headings} variant="inline" />
+      </div>
+
+      <div class="prose mt-12"><slot /></div>
+
+      {
+        technologyVersions.length > 0 && (
+          <section aria-labelledby="versions" class="mt-16 border-t border-line pt-8">
+            <h2 id="versions" class="text-lg">사용한 기술과 버전</h2>
+            <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-8 gap-y-1">
+              {technologyVersions.map(({ name, version }) => (
+                <><dt class="text-sub">{name}</dt><dd class="tabular">{version}</dd></>
+              ))}
+            </dl>
+          </section>
+        )
+      }
+
+      {
+        references.length > 0 && (
+          <section aria-labelledby="references" class="mt-12 border-t border-line pt-8">
+            <h2 id="references" class="text-lg">참고 자료</h2>
+            <ol class="mt-3 list-decimal space-y-2 pl-6 marker:text-muted">
+              {references.map(({ title, url, publisher, accessedAt }) => (
+                <li>
+                  <a class="text-link underline underline-offset-4" href={url}>{title}</a>
+                  {(publisher || accessedAt) && (
+                    <span class="text-sm text-muted">
+                      {' '}
+                      {[publisher, accessedAt && `${accessedAt.replaceAll('-', '.')} 확인`].filter(Boolean).join(', ')}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </section>
+        )
+      }
+      <slot name="after" />
+    </article>
+    <aside class="hidden xl:block"><div class="sticky top-8 pt-20"><Toc headings={headings} variant="side" /></div></aside>
+  </div>
+</Base>
+
+<script>
+  import '../scripts/prose';
+</script>

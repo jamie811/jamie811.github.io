@@ -1,0 +1,38 @@
+---
+const options = [
+  ['system', '시스템'],
+  ['light', '낮'],
+  ['dark', '밤'],
+] as const;
+---
+
+<fieldset class="flex items-center gap-1 text-sm" data-theme-options hidden>
+  <legend class="sr-only">화면 테마</legend>
+  {
+    options.map(([value, label]) => (
+      <label class="cursor-pointer rounded-md px-3 py-2 text-muted transition-colors hover:text-text has-checked:bg-surface has-checked:text-text has-focus-visible:outline-2 has-focus-visible:outline-link">
+        <input class="sr-only" type="radio" name="theme" value={value} />
+        {label}
+      </label>
+    ))
+  }
+</fieldset>
+
+<script>
+  import { applyTheme, isTheme, readTheme, saveTheme } from '../scripts/theme';
+
+  const group = document.querySelector<HTMLFieldSetElement>('[data-theme-options]');
+  if (group) {
+    const current = readTheme();
+    for (const input of group.querySelectorAll('input')) {
+      input.checked = input.value === current;
+      input.addEventListener('change', () => {
+        if (!isTheme(input.value)) return;
+        saveTheme(input.value);
+        applyTheme(input.value);
+      });
+    }
+    group.hidden = false;
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(readTheme()));
+  }
+</script>

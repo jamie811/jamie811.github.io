@@ -1,0 +1,23 @@
+---
+import type { Post } from '../lib/content';
+import { koreanDate, shortDate } from '../lib/dates';
+
+interface Props {
+  post: Post;
+  level?: 'h2' | 'h3';
+}
+const { post, level: Heading = 'h2' } = Astro.props;
+---
+
+<article class="group relative grid gap-x-8 gap-y-1 py-6 sm:grid-cols-[6.5rem_1fr]">
+  <p class="text-sm leading-7 text-muted">
+    <time datetime={koreanDate(post.publishedAt)}>{shortDate(post.publishedAt)}</time>
+  </p>
+  <div>
+    <Heading class="text-lg leading-7 font-bold">
+      <a href={post.url} class="transition-colors group-hover:text-link after:absolute after:inset-0">{post.entry.data.title}</a>
+    </Heading>
+    <p class="mt-1 max-w-[42rem] text-sub">{post.entry.data.description}</p>
+    <p class="mt-2 text-sm text-muted">{[post.category.name, ...post.tags.map(({ name }) => name)].join(' · ')}</p>
+  </div>
+</article>
