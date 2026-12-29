@@ -230,7 +230,7 @@ templates/{post,project}.md
 공개본에는 화면에 필요한 필드만 남긴다. `status`와 작성자 메모는 제거한다. `relatedPosts`에서 공개되지 않은 글의 ID도 제거해 초안의 존재가 드러나지 않게 한다. 나중에 비공개로 전환된 관련 글은 빌드할 때 표시하지 않는다.
 
 **중복해서 저장하지 않는 값**
-- 작성자: `settings/site.yml`의 `author`(표시 이름, 소개 페이지 주소, 외부 프로필)를 모든 글에서 사용한다. 표시 이름은 `Jamie` [제안]이며 1-4 전에 확정한다.
+- 작성자: `settings/site.yml`의 `author`(표시 이름, 소개 페이지 주소, 외부 프로필)를 모든 글에서 사용한다. 표시 이름은 `Tawan`이다. [확정]
 - 최초 발행일: 8.3의 manifest에서 읽는다. frontmatter에 `publishedAt`을 두지 않는다.
 
 **주소 변경의 한계**: GitHub Pages에서는 서버의 301 이동을 설정할 수 없다. Astro의 정적 이동 페이지(meta refresh)를 만들고 canonical은 새 주소로 지정한다. 이전 주소는 sitemap과 검색 색인에서 뺀다.
