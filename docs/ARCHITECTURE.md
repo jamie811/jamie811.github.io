@@ -1,6 +1,6 @@
 # 기술 블로그 시스템 설계서
 
-- 버전: v2.2 (v1.1 대체) / 2026-12-29
+- 버전: v2.3 (v1.1 대체) / 2026-12-29
 - 구현 방식은 PLAN.md 5장의 확정·제안 구분을 따른다.
 
 ## 1. 설계 원칙
@@ -213,22 +213,30 @@ templates/{post,project}.md
 | `status` | enum | `draft`, `published`, `archived` |
 | `slug` | string | 글 안에서 유일. 최초 발행 후에는 바꾸지 않는 것이 원칙. 꼭 바꿔야 하면 이전 값을 `previousSlugs`에 추가 |
 | `previousSlugs` | string[] | 이전 주소마다 이동 페이지 생성. 다른 글이 재사용할 수 없음 |
-| `title`, `description` | string | 필수 |
+| `title`, `description` | string | 필수. `description`은 목록과 검색 결과에 쓰는 소개 |
+| `summary` | string, 선택 | 글의 결론을 담은 핵심 요약 1~3문장. 본문에 있는 내용만 쓰며 `description`을 그대로 복사하지 않음. 발행할 때 없으면 경고 |
 | `categoryId` | string | 분류 파일에 존재해야 함 |
 | `tagIds` | string[] | 중복 없음, 분류 파일에 존재 |
 | `createdAt` | ISO UTC | 필수 |
-| `updatedAt` | ISO UTC | 독자에게 의미 있는 수정일 때만 변경 |
+| `updatedAt` | ISO UTC | 독자에게 의미 있는 수정일 때만 변경. 화면, JSON-LD, sitemap에 같은 값 사용 |
+| `references` | object[], 선택 | `title`, `url`(https), `publisher`(선택), `accessedAt`(선택). 실제로 확인한 자료만 |
+| `technologyVersions` | object[], 선택 | `name`, `version`. 직접 실행한 환경만 |
+| `relatedPosts` | id[], 선택 | 직접 고른 관련 글, 최대 3개. 자기 자신과 중복 금지. 없으면 같은 태그·카테고리에서 자동 선택 |
 | `cover` | object, 선택 | `src`, `alt` |
 | `featured` | boolean | 기본 false |
 | `seo` | object, 선택 | `title`, `description`, `ogImage`, `canonical` |
 
-공개본에는 화면에 필요한 필드만 남긴다. `status`와 작성자 메모는 제거한다.
+공개본에는 화면에 필요한 필드만 남긴다. `status`와 작성자 메모는 제거한다. `relatedPosts`에서 공개되지 않은 글의 ID도 제거해 초안의 존재가 드러나지 않게 한다. 나중에 비공개로 전환된 관련 글은 빌드할 때 표시하지 않는다.
+
+**중복해서 저장하지 않는 값**
+- 작성자: `settings/site.yml`의 `author`(표시 이름, 소개 페이지 주소, 외부 프로필)를 모든 글에서 사용한다. 표시 이름은 `Jamie` [제안]이며 1-4 전에 확정한다.
+- 최초 발행일: 8.3의 manifest에서 읽는다. frontmatter에 `publishedAt`을 두지 않는다.
 
 **주소 변경의 한계**: GitHub Pages에서는 서버의 301 이동을 설정할 수 없다. Astro의 정적 이동 페이지(meta refresh)를 만들고 canonical은 새 주소로 지정한다. 이전 주소는 sitemap과 검색 색인에서 뺀다.
 
 ### 8.2 프로젝트
 
-글의 공통 필드에 `periodStart`, `periodEnd`, `role`, `stack[]`, `links[]`, `demoUrl`을 추가한다. `categoryId`는 쓰지 않는다.
+글의 공통 필드(`summary`, `references`, `technologyVersions` 포함)에 `periodStart`, `periodEnd`, `role`, `stack[]`, `links[]`, `demoUrl`을 추가한다. `categoryId`는 쓰지 않는다.
 
 ### 8.3 공개 manifest
 
@@ -499,6 +507,9 @@ GitHub Pages에서는 응답 헤더를 직접 설정할 수 없다. 공개 사�
 - Ollama 설정: https://docs.ollama.com/faq
 - Ollama 인증: https://docs.ollama.com/api/authentication
 - SQLite 백업: https://www.sqlite.org/backup.html
+- Google AI 검색 안내: https://developers.google.com/search/docs/fundamentals/ai-optimization-guide
+- OpenAI 크롤러: https://developers.openai.com/api/docs/bots
+- Bing AI Performance: https://blogs.bing.com/webmaster/February-2026/Introducing-AI-Performance-in-Bing-Webmaster-Tools-Public-Preview
 - Pagefind 언어 지원: https://pagefind.app/docs/multilingual/
 - Astro 이미지: https://docs.astro.build/en/guides/images/
 
