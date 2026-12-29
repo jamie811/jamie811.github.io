@@ -77,6 +77,7 @@
 - [x] 로컬 lint, typecheck, build 및 smoke test 통과
 - [x] CI/Pages 테스트 배포 워크플로 구성
 - [x] GitHub PR CI 통과, main Pages 배포 및 공개 버전 확인([검증 기록](STAGE_1_1_REPORT.md))
+- [x] 발행 시험 워크플로 작성·PR 검증(승인 시험 파일만 사용, 로컬 검사 8/8) ([검증 기록](STAGE_1_2_REPORT.md))
 - [ ] 발행 권한 시험 후 결과 기록: 검증 작업에 쓰기 토큰이 없고, 반영 작업이 허용 경로만 바꾸는지 포함
 - [ ] 비공개 저장소 구조 변경: `media/`, `archive/` 제거, `templates/` 추가(`schedules/`는 4단계)
 - [ ] 이후 작업은 `DEVELOPMENT_PLAN.md` 1단계 순서대로 진행
