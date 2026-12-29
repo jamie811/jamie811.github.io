@@ -191,6 +191,7 @@ docs/
 .github/workflows/
   validate.yml         # push마다 검증
   publish.yml          # 수동 실행 또는 관리자 호출
+  publish-attempt.yml  # 발행 1회. publish.yml이 최대 3회 부른다
   schedule.yml         # 예약 확인 (4단계)
 posts/<id>/{index.md, *.webp}
 projects/<id>/{index.md, *.webp}
@@ -201,7 +202,7 @@ schedules/<schedule-id>.json   # 대기 중인 예약 (4단계)
 templates/{post,project}.md
 ```
 
-이미지는 각 콘텐츠 폴더에 두고, 보관 여부는 `status: archived`로 표시한다. 1단계에서는 직접 넣은 `png`, `jpg`도 허용한다. `validate.yml`과 `publish.yml`은 1-7에서 추가한다.
+이미지는 각 콘텐츠 폴더에 두고, 보관 여부는 `status: archived`로 표시한다. 1단계에서는 직접 넣은 `png`, `jpg`도 허용한다.
 
 ## 8. 콘텐츠 모델
 
@@ -227,7 +228,7 @@ templates/{post,project}.md
 | `seo` | object, 선택 | `title`, `description`, `ogImage`, `canonical` |
 | `notes` | string, 선택 | 작성자 메모. 공개본에서 제거 |
 
-공개본에는 화면에 필요한 필드만 남긴다. `status`와 작성자 메모는 제거한다. `relatedPosts`에서 공개되지 않은 글의 ID도 제거해 초안의 존재가 드러나지 않게 한다. 나중에 비공개로 전환된 관련 글은 빌드할 때 표시하지 않는다.
+공개본에는 화면에 필요한 필드만 남긴다. `status`와 작성자 메모, 본문의 HTML 주석, 쓰지 않는 이미지는 제거한다. `relatedPosts`에서 공개되지 않은 글의 ID도 제거해 초안의 존재가 드러나지 않게 한다. 나중에 비공개로 전환된 관련 글은 빌드할 때 표시하지 않는다.
 
 **중복해서 저장하지 않는 값**
 - 작성자: `settings/site.yml`의 `author`(표시 이름, 소개 페이지 주소, 외부 프로필)를 모든 글에서 사용한다. 표시 이름은 `Tawan`이다. [확정]
@@ -288,7 +289,7 @@ node packages/publisher/src/cli.ts source ../tech-blog-content  # 비공개 원�
 npm run content:check                                           # 공개본
 ```
 
-비밀값 검사는 흔한 모양만 찾으므로 사람의 확인을 대신하지 않는다. 이미지 위치정보(EXIF) 검사는 1-7에서 추가한다.
+비밀값 검사는 흔한 모양만 찾으므로 사람의 확인을 대신하지 않는다. 사진에 위치정보(EXIF, XMP)가 있으면 오류로 처리한다. 촬영 기기 같은 다른 정보는 막지 않는다.
 
 ## 9. 발행 절차
 
@@ -296,13 +297,15 @@ npm run content:check                                           # 공개본
 
 | 입력 | 예 | 설명 |
 |---|---|---|
-| `targets` | `[{"type":"post","id":"...","action":"publish"}]` | `type`: post, project, page, taxonomy, settings / `action`: publish, unpublish |
-| `revision` | commit SHA | 발행할 정확한 버전 |
+| `targets` | `post/20270105-example, taxonomy/tags` 또는 `[{"type":"post","id":"...","action":"publish"}]` | `type`: post, project, page, taxonomy, settings / `action`: publish, unpublish |
+| `action` | `publish`, `unpublish` | `targets`를 짧은 형식으로 적었을 때의 동작 |
+| `check_only` | boolean | 검사와 빌드만 하고 공개하지 않음 |
+| `revision` | commit SHA, 선택 | 발행할 정확한 버전. 비우면 실행 시점의 비공개 `main` |
 | `job_id` | UUID, 선택 | 관리자 작업 추적용. `run-name`에 표시 |
 
 ### 9.2 처리 순서
 
-발행 workflow를 **검증 작업**과 **반영 작업**으로 나눈다. 빌드에는 외부 npm 패키지가 실행되므로 공개 저장소 쓰기 토큰을 주지 않는다.
+발행 workflow를 **검증 작업**과 **반영 작업**으로 나눈다. 빌드에는 외부 npm 패키지가 실행되므로 공개 저장소 쓰기 토큰을 주지 않는다. 검증 작업은 다시 원본 검사(`prepare`)와 사이트 빌드(`build`)로 나눈다. 빌드 작업은 비공개 원본에 접근할 수 없으므로 초안이 배포물에 섞일 경로가 없다.
 
 ```mermaid
 sequenceDiagram

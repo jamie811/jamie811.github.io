@@ -13,6 +13,7 @@ import {
 import { parse } from 'yaml';
 import { z } from 'zod';
 import { contentHash } from './content-hash.ts';
+import { hasLocation } from './image-metadata.ts';
 import { inspectBody, splitFrontmatter } from './markdown.ts';
 import { findSecretKinds } from './secrets.ts';
 
@@ -115,7 +116,9 @@ export const validateContent = async (
   const checkImage = (file: string, data: Buffer) => {
     if (data.length > MAX_IMAGE_BYTES) error(file, '이미지는 10MB 이하여야 합니다');
     const extension = file.split('.').at(-1)?.replace('jpeg', 'jpg');
-    if (imageKind(data) !== extension) error(file, '확장자와 실제 이미지 형식이 다릅니다');
+    const kind = imageKind(data);
+    if (!kind || kind !== extension) error(file, '확장자와 실제 이미지 형식이 다릅니다');
+    else if (hasLocation(data, kind)) error(file, '사진에 위치정보가 있습니다. 위치정보를 지우고 다시 저장하세요');
   };
 
   const readEntry = async (type: EntryType, id: string) => {
