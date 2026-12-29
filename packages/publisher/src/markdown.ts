@@ -13,6 +13,8 @@ export interface BodyFindings {
   hasHtml: boolean;
 }
 
+const COMMENT = /<!--[\s\S]*?-->/g;
+
 /** 코드 블록 안의 예시는 Markdown 구문이 아니므로 결과에 포함되지 않는다. */
 export const inspectBody = (body: string): BodyFindings => {
   const tree = fromMarkdown(body);
@@ -26,7 +28,20 @@ export const inspectBody = (body: string): BodyFindings => {
     if (node.type === 'imageReference') {
       findings.images.push({ url: definitions.get(node.identifier) ?? '', alt: node.alt ?? '' });
     }
-    if (node.type === 'html' && !/^<!--[\s\S]*-->$/.test(node.value.trim())) findings.hasHtml = true;
+    if (node.type === 'html' && node.value.replace(COMMENT, '').trim() !== '') findings.hasHtml = true;
   });
   return findings;
+};
+
+/** 공개본에서 HTML 주석을 지운다. 초안에 남긴 메모가 공개 저장소에 올라가지 않게 한다. 코드 안의 예시는 그대로 둔다. */
+export const removeComments = (body: string): string => {
+  const ranges: [number, number][] = [];
+  visit(fromMarkdown(body), 'html', ({ position }) => {
+    if (position?.start.offset !== undefined && position.end.offset !== undefined) {
+      ranges.push([position.start.offset, position.end.offset]);
+    }
+  });
+  return ranges
+    .reverse()
+    .reduce((text, [start, end]) => text.slice(0, start) + text.slice(start, end).replace(COMMENT, '') + text.slice(end), body);
 };
