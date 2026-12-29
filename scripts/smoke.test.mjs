@@ -30,3 +30,9 @@ test('release marker matches source commit and does not reveal private data', ()
     commit: process.env.BUILD_COMMIT ?? process.env.GITHUB_SHA ?? 'local',
   });
 });
+
+test('logo and icons are published', () => {
+  assert.match(html, /<h1[^>]*><img [^>]*alt="무언가를 알아버렸다"/);
+  assert.match(html, /rel="icon" href="\/favicon\.svg"/);
+  for (const name of ['favicon.svg', 'apple-touch-icon.png']) assert.ok(readFileSync(new URL(name, dist)).length > 0);
+});
