@@ -1,4 +1,4 @@
-# 1-2 발행 권한 시험 — 진행 중 (2026-12-29)
+# 1-2 발행 권한 시험 — 완료 (2026-12-29)
 
 ## 범위
 - v2.2의 REL-02, REL-04, REL-10 권한·격리 시험만 진행한다. 실제 콘텐츠 schema, 다중 대상 발행, 예약, 되돌림 방지, 실제 페이지 노출은 후속 단계이다.
@@ -16,8 +16,16 @@
 - [비공개 PR Actions](https://github.com/jamie811/tech-blog-content/actions/runs/52444169402) 성공: prepare/build 성공, apply/verify-live는 PR에서 의도적으로 skipped.
 - npm lock 기반 설치 및 기존 lint/typecheck/build/smoke 검사 통과.
 
-## 남은 검증 (1-2 완료 조건)
-- [ ] 공개 main PR 보호 ruleset 및 발행 App의 직접 반영 예외 설정·확인. App은 이 ruleset 전체를 우회할 수 있으므로 코드에서 고정 경로/diff 검사, force push/deletion 방어는 별도 비우회 규칙을 사용한다.
-- [ ] GitHub App 설치 범위 및 Secrets 이름/권한이 실제 초회 App 토큰 발급에서 정상 동작 확인.
-- [ ] 수동 publish로 허용된 시험 파일만 커밋되는지 확인, 최초 실제 Pages release.json SHA 확인, 반복 실행 변경 없음 확인.
-- 공개 main으로 직접 반영하거나 Secrets를 사용하는 실제 시험은 아직 실행하지 않았다. 위 시험 결과를 기록하기 전까지 1-2를 완료로 표시하지 않는다.
+## 실제 원격 검증 (완료)
+
+- [x] 공개 main 브랜치 보호 설정 확인: [main-integrity](https://github.com/jamie811/jamie811.github.io/settings/rules/30763940)는 활성, default(main) 대상, 삭제 및 강제 푸시 차단, 예외 없음. [main-pr-and-ci](https://github.com/jamie811/jamie811.github.io/settings/rules/30764058)는 활성, default(main) 대상, PR과 GitHub Actions의 `verify` 검사 및 최신 브랜치 요구. 개인 저장소 운영을 위해 별도 리뷰 승인 인원은 0명. 이 규칙에만 `jamie811-blog-publisher` App을 Always allow 예외로 등록했다.
+- [x] 설치 설정 화면에서 발행 App의 권한이 코드 read/write, metadata read이고 선택한 저장소가 `jamie811.github.io` 하나뿐임을 확인했다. 비공개 저장소에 등록된 App ID 및 개인키 Secret 이름은 실제 토큰 발급 성공으로 검증했다. 비밀값은 조회·기록하지 않았다.
+- [x] 첫 [수동 publish 실행 #2](https://github.com/jamie811/tech-blog-content/actions/runs/52445880967): prepare, build, apply, verify-live 모두 성공. App 토큰 발급과 비강제 직접 push 성공.
+- [x] 최초 공개 commit `bff13c2f8a03ec8703deaa9c0a702e88769d4e34`의 [diff](https://github.com/jamie811/jamie811.github.io/commit/bff13c2f8a03ec8703deaa9c0a702e88769d4e34)는 `apps/web/src/content/stage-1-2-probe.json` 하나만 추가했다. 비공개 원본이나 미승인 fixture는 공개 저장소에 복사되지 않았다.
+- [x] 해당 커밋의 [공개 CI](https://github.com/jamie811/jamie811.github.io/actions/runs/52446024028), [Pages 배포](https://github.com/jamie811/jamie811.github.io/actions/runs/52446023943) 성공. 공개 `release.json`의 commit 일치를 비공개 verify-live에서도 검증했다.
+- [x] [중복 publish 실행 #3](https://github.com/jamie811/tech-blog-content/actions/runs/52446246781): 네 job 모두 성공. 'Already applied; no change', 'No new commit needed.'를 로그로 확인. App 토큰 생성은 skipped, 공개 main SHA 불변 및 실제 Pages 버전 재확인.
+- 악의적 강제 푸시·삭제 또는 비허용 콘텐츠 직접 push는 실제 원격에서 시도하지 않았다. 별도 비우회 규칙의 활성 상태와 로컬 거부 시험으로 검증했다.
+
+## 후속 단계
+- 1-3에서 이 시험 전용 fixture 및 공개 marker를 안전하게 정리하고 정식 콘텐츠 schema와 샘플을 구성한다.
+- 정식 발행의 다중 대상, revision 정합성/되돌림 방지, 이미지/유출 검사 및 대상 페이지 확인은 1-7에서 구현·검증한다.

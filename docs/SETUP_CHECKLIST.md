@@ -28,10 +28,10 @@
 
 ### GitHub
 
-- [ ] 발행 App 생성: 공개 저장소에만 설치, Contents 읽기·쓰기
-- [ ] 발행 App의 ID와 개인키를 비공개 저장소 Actions Secrets에 저장
+- [x] 발행 App 생성: 공개 저장소에만 설치, Contents 읽기·쓰기
+- [x] 발행 App의 ID와 개인키를 비공개 저장소 Actions Secrets에 저장
 - [ ] 관리자 App 생성(2단계): 비공개 저장소에만 설치, Contents·Actions 읽기·쓰기
-- [ ] GitHub 계정 2단계 인증 확인
+- [x] GitHub 계정 2단계 인증 확인
 
 ### 집 서버
 
@@ -78,7 +78,7 @@
 - [x] CI/Pages 테스트 배포 워크플로 구성
 - [x] GitHub PR CI 통과, main Pages 배포 및 공개 버전 확인([검증 기록](STAGE_1_1_REPORT.md))
 - [x] 발행 시험 워크플로 작성·PR 검증(승인 시험 파일만 사용, 로컬 검사 8/8) ([검증 기록](STAGE_1_2_REPORT.md))
-- [ ] 발행 권한 시험 후 결과 기록: 검증 작업에 쓰기 토큰이 없고, 반영 작업이 허용 경로만 바꾸는지 포함
+- [x] 발행 권한 시험 후 결과 기록: 검증 작업에 쓰기 토큰이 없고, 반영 작업이 허용 경로만 바꾸는지 포함
 - [ ] 비공개 저장소 구조 변경: `media/`, `archive/` 제거, `templates/` 추가(`schedules/`는 4단계)
 - [ ] 이후 작업은 `DEVELOPMENT_PLAN.md` 1단계 순서대로 진행
 
