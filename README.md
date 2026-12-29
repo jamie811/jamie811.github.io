@@ -1,14 +1,23 @@
 # 해 뜰 때까지
 
-한국어 기술 블로그이자 커리어 포트폴리오. 실무의 문제 해결 과정, AI·AX, 데이터 분석, 개발 및 개인 프로젝트에서 알게 된 것을 기록합니다.
+실무와 개인 프로젝트에서 만난 문제를 어떻게 풀었는지 기록하는 기술 블로그입니다. 글을 쓰고 발행하는 도구도 직접 설계해 함께 공개합니다.
 
 - 공개 주소: 개인 도메인 구입 예정 (테스트 배포: https://jamie811.github.io/)
 - 공개 저장소: `jamie811/jamie811.github.io`
 - 비공개 콘텐츠 저장소: `jamie811/tech-blog-content`
 
-## 현재 상태
+## 설계에서 신경 쓴 점
 
-1-1에서 공개 Astro 앱과 CI/Pages 배포를, 1-2에서 저장소 간 발행 권한을, 1-3에서 콘텐츠 schema와 검증기를, 1-4에서 디자인과 다섯 메뉴를, 1-5에서 한국어 검색을, 1-6에서 검색 노출 설정과 404를, 1-7에서 콘텐츠 발행을 만들었습니다. 현재 콘텐츠는 모두 가짜 샘플입니다. 테스트 페이지는 검색 제외(`noindex`) 상태입니다. 원격 실행·배포 결과는 [1-1 검증 기록](docs/STAGE_1_1_REPORT.md)을 참조하세요. 관리자는 아직 구현되지 않았습니다.
+- 공개 블로그와 관리자를 나눴습니다. 관리자 서버가 꺼져도 블로그는 그대로 열리고, GitHub 화면에서 글을 올릴 수 있습니다.
+- 초안은 비공개 저장소에 둡니다. 발행할 때 필요한 내용만 골라 공개하므로 초안과 메모가 섞이지 않습니다.
+- 글은 검사와 전체 빌드를 통과해야 공개됩니다. 깨진 링크나 이미지가 있는 글은 사이트에 올라가지 않습니다.
+- 검색은 한국어에 맞춰 직접 만들었습니다. 조사와 띄어쓰기가 달라도 글을 찾습니다.
+
+기술별 선택 이유는 [PLAN.md](docs/PLAN.md) 5장에 있습니다.
+
+## 진행 상황
+
+공개 블로그(1단계)의 화면, 검색, 검색 노출 설정, 발행 기능을 만들었습니다. 도메인을 연결하고 첫 글을 준비하는 중입니다. 지금 보이는 글은 화면 확인용 샘플이며 테스트 페이지는 검색에서 제외(`noindex`)했습니다.
 
 ## 기획 문서
 
@@ -17,9 +26,9 @@
 | [PLAN.md](docs/PLAN.md) | 프로젝트 기획 및 방향 |
 | [REQUIREMENTS.md](docs/REQUIREMENTS.md) | 기능 명세 및 인수 기준 |
 | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | 시스템 및 데이터 설계 |
-| [DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md) | 개발 단계, Agent Skills, 테스트 |
-| [SETUP_CHECKLIST.md](docs/SETUP_CHECKLIST.md) | 초기 설정 현황과 Codex 시작 작업 |
-| [AGENTS.md](AGENTS.md) | 개발 에이전트 작업 규칙 |
+| [DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md) | 개발 단계, 테스트, 위험 관리 |
+| [SETUP_CHECKLIST.md](docs/SETUP_CHECKLIST.md) | 초기 설정과 공개 전 점검표 |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | 개발 규칙 |
 | [STAGE_1_1_REPORT.md](docs/STAGE_1_1_REPORT.md) | 초기 환경 검증 기록 |
 | [STAGE_1_2_REPORT.md](docs/STAGE_1_2_REPORT.md) | 발행 권한 검증 기록 |
 | [STAGE_1_3_REPORT.md](docs/STAGE_1_3_REPORT.md) | 콘텐츠 schema 검증 기록 |
@@ -34,7 +43,7 @@
 - 공개 사이트: Astro · React · TypeScript · Tailwind CSS · GitHub Pages · GitHub Actions
 - 관리자(직접 개발): React · Vite · Node.js · Hono · SQLite · Docker Compose · Ollama
 
-관리자는 집의 리눅스 서버에서 운영하며, 서버가 꺼져도 공개 사이트는 동작하도록 분리합니다. 기술별 확정·제안 구분은 [PLAN.md](docs/PLAN.md)를 참고하세요.
+관리자는 개인 리눅스 서버에서 운영합니다.
 
 ## 디렉터리
 
@@ -45,7 +54,6 @@
 - `packages/publisher/`: 콘텐츠 검증, 공개본 생성, 반영, 공개 확인
 - `deploy/`: 관리자 서버 배포 설정 (예정)
 - `.github/workflows/`: CI 및 GitHub Pages 테스트 배포
-- `.agents/skills/`: 검토 및 승인된 프로젝트 스킬 (설치 예정)
 - `docs/`: 기획/설계/개발 문서
 
 공개 저장소에는 승인된 공개 콘텐츠만 포함합니다. 비공개 초안·토큰·내부 업무 자료는 넣지 않습니다.
