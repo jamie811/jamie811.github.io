@@ -69,3 +69,13 @@ test('배포 표식은 commit만 담는다', () => {
     commit: process.env.BUILD_COMMIT ?? process.env.GITHUB_SHA ?? 'local',
   });
 });
+
+test('검색 자료에는 공개된 글만 글자로 담긴다', () => {
+  const items = JSON.parse(read('search.json'));
+  const posts = pages.map(([path]) => path).filter((path) => /^blog\/[^/]+\/index\.html$/.test(path));
+  assert.deepEqual(items.map(({ url }) => `${url.slice(1)}index.html`).sort(), posts.sort());
+  for (const item of items) {
+    assert.deepEqual(Object.keys(item).sort(), ['body', 'date', 'description', 'labels', 'title', 'url']);
+    assert.ok(item.body.length > 0 && !/<\/?(?:p|h\d|span|pre|code|table)\b/.test(item.body), item.url);
+  }
+});

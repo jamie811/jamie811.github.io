@@ -69,7 +69,7 @@
 | 임시·비상 접속 | Tailscale | 제안 |
 | 저장소 연동 | GitHub App + Octokit | 제안 |
 | 에디터 | Markdown 모드 우선: CodeMirror 6, MDXEditor, Milkdown 비교 | 검증 후 선정 |
-| 검색 | Pagefind | 한국어 검증 후 확정 |
+| 검색 | 직접 만든 정적 검색(`search.json`) | 확정. Pagefind는 한국어 기준 미달 |
 | AI | Ollama(다른 프로젝트와 공유) | 확정, 모델은 비교 후 선정 |
 | 통계 | GA4 | 제안 |
 
@@ -97,7 +97,7 @@
 | Blog | 전체 글, 카테고리·태그 필터, 상세 |
 | Projects | 배경, 역할, 설계, 결과, 한계, 기술, 링크 |
 | About | 소개, 경력, 역량, 외부 링크 |
-| Search | 글과 프로젝트 통합 검색 |
+| Search | 글 검색 |
 
 공개 메뉴에 실제 관리자 링크를 넣지 않는다. 주소를 숨기는 것은 보안 수단이 아니다.
 
