@@ -15,12 +15,17 @@
 - `npm test`: 4/4 성공 (한국어·noindex, React island 정적 출력, Tailwind CSS, release marker).
 - 첫 타입 검사에서 Node 타입 정의 누락을 발견해 @types/node 추가 및 node:process import 후 재검사 통과.
 
-- 로컬 Chromium 상호작용 검사: 실행 환경의 Chromium 바이너리 부재로 수행 불가. React hydration 출력은 smoke test에서 검증했고, 실제 클릭은 배포 후 브라우저로 확인한다.
+- 로컬 Chromium 상호작용 검사: 실행 환경의 Chromium 바이너리 부재로 수행 불가. React hydration 출력은 smoke test에서 검증했고, 실제 클릭은 아래 공개 브라우저 시험에서 성공했다.
 
 ## 원격 CI / Pages
 
-- PR CI: 원격 실행 확인 예정.
-- main 배포: 원격 배포 실행 후 정확한 release.json commit과 홈페이지 noindex를 확인할 예정.
+- [PR #3](https://github.com/jamie811/jamie811.github.io/pull/3): [CI #1](https://github.com/jamie811/jamie811.github.io/actions/runs/52439222940) 성공, main에 squash 병합 완료.
+- 최초 검증된 main 커밋: `ed2db7538647150ba95b2362d5383e4fcb2f2ef0`.
+- [main CI](https://github.com/jamie811/jamie811.github.io/actions/runs/52439322275): 성공.
+- [Pages 배포](https://github.com/jamie811/jamie811.github.io/actions/runs/52439322194): build 및 deploy job 전 단계 성공 (2026-12-29 12:14 KST).
+- [공개 테스트 페이지](https://jamie811.github.io/): HTTPS 접속 성공, `release.json`의 commit이 최초 배포 커밋과 정확히 일치하고 홈페이지의 noindex 확인 (deploy job의 Verify live test site 성공).
+- 공개 브라우저에서 React 버튼 클릭 전 0 → 클릭 후 1로 정상 변경 확인. 한국어 제목 및 안내 문구 정상 표시.
+- 위 증거는 최초 앱 배포 커밋 기준이다. 이 검증 문서의 후속 커밋은 자동 배포될 수 있다.
 - 초기 테스트 페이지는 정식 디자인이 아니며 실제 초안, 개인 정보 및 외부 서비스 연동을 포함하지 않는다.
 
 ## 후속 단계
