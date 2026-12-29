@@ -1,0 +1,121 @@
+---
+/** 첫 화면의 수평선. 해의 높이와 남은 시간은 서울의 실제 시각을 따른다. */
+---
+
+<div class="horizon" data-horizon>
+  <div class="shell title"><slot name="title" /></div>
+  <div class="shell body"><slot /></div>
+  <div class="line" aria-hidden="true">
+    <div class="shell sky">
+      <svg viewBox="-80 -190 160 322" class="sun">
+        <defs>
+          <clipPath id="above"><rect x="-80" y="-190" width="160" height="190"></rect></clipPath>
+          <clipPath id="below"><rect class="below" x="-80" y="0" width="160"></rect></clipPath>
+        </defs>
+        <g clip-path="url(#above)"><circle data-sun r="64" fill="var(--sun)"></circle></g>
+        <g clip-path="url(#below)">
+          <circle data-sun r="63.25" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="2 6"></circle>
+        </g>
+      </svg>
+    </div>
+  </div>
+  <p class="shell remaining text-[0.9375rem] text-sub"><span data-remaining>&nbsp;</span></p>
+</div>
+
+<style>
+  .horizon {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* 좁은 화면: 해가 제목 뒤에 겹친다. 작은 글씨는 해와 겹치지 않도록 수평선 아래에 둔다. */
+  .title {
+    position: relative;
+    z-index: 1;
+    padding-block: 5.5rem 1.75rem;
+  }
+
+  /* 밝은 제목이 주황색 위에서도 읽히도록 흰색으로 올린다. */
+  :global([data-theme='dark']) .title {
+    color: #fff;
+  }
+
+  .line {
+    position: relative;
+    border-top: 1px solid color-mix(in srgb, var(--muted) 55%, transparent);
+  }
+
+  .sky {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 0;
+  }
+
+  .sun {
+    position: absolute;
+    top: -191px;
+    right: 4.5rem;
+    width: 160px;
+    height: 322px;
+  }
+
+  /* 점선이 남은 시간 글자를 가리므로 넓은 화면에서만 보여준다. */
+  .below {
+    height: 0;
+  }
+
+  .remaining {
+    padding-block: 0.625rem 0;
+  }
+
+  .body {
+    order: 1;
+    padding-top: 1.75rem;
+  }
+
+  @media (width >= 48rem) {
+    .title {
+      padding-block: 6.5rem 0;
+    }
+
+    .body {
+      order: 0;
+      padding-block: 1.25rem 5rem;
+    }
+
+    .sun {
+      right: 4rem;
+    }
+
+    .below {
+      height: 132px;
+    }
+
+    .remaining {
+      min-height: 8.5rem;
+      padding-top: 1rem;
+    }
+  }
+</style>
+
+<script>
+  import { formatRemaining, nextSunrise, SUNRISE_ALTITUDE, sunAltitude } from '../lib/sun';
+
+  const root = document.querySelector('[data-horizon]');
+  const remaining = root?.querySelector('[data-remaining]');
+  const suns = root?.querySelectorAll('[data-sun]');
+
+  const update = () => {
+    const now = Date.now();
+    // 해 뜨는 순간 윗부분이 수평선에 닿는다. 고도 1도를 5px로 옮기고 메뉴에 닿지 않는 높이에서 멈춘다.
+    const y = Math.min(66, Math.max(-86, 64 - (sunAltitude(now) - SUNRISE_ALTITUDE) * 5));
+    suns?.forEach((sun) => sun.setAttribute('cy', y.toFixed(1)));
+    if (remaining) remaining.textContent = `서울에 해 뜰 때까지 ${formatRemaining(nextSunrise(now) - now)}`;
+  };
+
+  update();
+  setInterval(update, 30_000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) update();
+  });
+</script>

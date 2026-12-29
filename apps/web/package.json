@@ -7,13 +7,15 @@
     "dev": "astro dev",
     "typecheck": "astro check",
     "build": "astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "test": "node --test test/*.test.ts"
   },
   "dependencies": {
     "@astrojs/react": "7.1.11",
     "@blog/shared": "0.1.0",
     "@tailwindcss/vite": "4.3.5",
     "astro": "7.5.4",
+    "pretendard": "1.3.9",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "tailwindcss": "4.3.5"

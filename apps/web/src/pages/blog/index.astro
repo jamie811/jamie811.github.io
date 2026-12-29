@@ -1,0 +1,135 @@
+---
+import PageHeader from '../../components/PageHeader.astro';
+import PostRow from '../../components/PostRow.astro';
+import Base from '../../layouts/Base.astro';
+import { getCategories, getPosts, getTags } from '../../lib/content';
+
+const [posts, categories, tags] = await Promise.all([getPosts(), getCategories(), getTags()]);
+const count = (match: (post: (typeof posts)[number]) => boolean) => posts.filter(match).length;
+const groups = [
+  {
+    key: 'category',
+    label: '카테고리',
+    items: categories.map((item) => ({ ...item, count: count((post) => post.category.id === item.id) })),
+  },
+  {
+    key: 'tag',
+    label: '태그',
+    items: tags.map((item) => ({ ...item, count: count((post) => post.tags.some(({ id }) => id === item.id)) })),
+  },
+].map((group) => ({ ...group, items: group.items.filter((item) => item.count > 0) }));
+---
+
+<Base title="글" description="실무와 개인 프로젝트에서 만난 문제를 풀어 간 기록">
+  <PageHeader title="글" description="실무와 개인 프로젝트에서 만난 문제를 풀어 간 기록" />
+  <div class="shell" data-blog>
+    <div class="space-y-2 border-b border-line pb-6 text-[0.9375rem]">
+      {
+        groups.map(
+          ({ key, label, items }) =>
+            items.length > 0 && (
+              <nav aria-label={label} class="grid gap-x-8 sm:grid-cols-[6.5rem_1fr]">
+                <p class="py-1.5 text-muted">{label}</p>
+                <ul class="-mx-2 flex flex-wrap">
+                  {[{ id: '', name: '전체', count: posts.length }, ...items].map((item) => (
+                    <li>
+                      <a
+                        href={item.id ? `/blog/?${key}=${item.id}` : '/blog/'}
+                        data-filter={key}
+                        data-value={item.id}
+                        class="quiet-link block px-2 py-1.5 text-sub aria-[current]:font-bold aria-[current]:text-text"
+                      >
+                        {item.name}
+                        <span class="tabular ml-1 text-sm font-normal text-muted">{item.count}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ),
+        )
+      }
+    </div>
+
+    <p role="status" class="sr-only" data-status></p>
+    <ul class="divide-y divide-line">
+      {
+        posts.map((post) => (
+          <li data-post data-category={post.category.id} data-tags={post.tags.map(({ id }) => id).join(' ')}>
+            <PostRow post={post} />
+          </li>
+        ))
+      }
+    </ul>
+    <div class="py-12" data-empty hidden={posts.length > 0}>
+      <p class="text-lg font-bold">조건에 맞는 글이 없습니다</p>
+      <p class="mt-1 text-sub">
+        다른 카테고리나 태그를 고르거나 <a class="text-link underline underline-offset-4" href="/blog/">전체 글</a>을 보세요.
+      </p>
+    </div>
+    <nav aria-label="페이지" class="flex items-center justify-between border-t border-line pt-6" data-pages hidden>
+      <a data-previous class="quiet-link py-2 text-sub">이전</a>
+      <p class="tabular text-sm text-muted" data-page></p>
+      <a data-next class="quiet-link py-2 text-sub">다음</a>
+    </nav>
+  </div>
+</Base>
+
+<script>
+  import { applyFilter, filterUrl, readFilter, type FilterState } from '../../lib/blog-filter';
+
+  const root = document.querySelector<HTMLElement>('[data-blog]');
+  const find = <T extends HTMLElement>(name: string) => root?.querySelector<T>(`[data-${name}]`) ?? undefined;
+  const rows = [...(root?.querySelectorAll<HTMLElement>('[data-post]') ?? [])];
+  const links = [...(root?.querySelectorAll<HTMLAnchorElement>('[data-filter]') ?? [])];
+  const items = rows.map(({ dataset }) => ({
+    category: dataset.category ?? '',
+    tags: dataset.tags?.split(' ').filter(Boolean) ?? [],
+  }));
+  const path = location.pathname;
+
+  const setPageLink = (link: HTMLAnchorElement | undefined, state: FilterState, enabled: boolean) => {
+    if (!link) return;
+    link.href = filterUrl(path, state);
+    link.style.visibility = enabled ? '' : 'hidden';
+  };
+
+  const render = () => {
+    const state = readFilter(location.search);
+    const result = applyFilter(items, state);
+    const visible = new Set(result.visible);
+    rows.forEach((row, index) => (row.hidden = !visible.has(index)));
+
+    for (const link of links) {
+      const key = link.dataset.filter === 'tag' ? 'tag' : 'category';
+      const value = link.dataset.value || undefined;
+      // 카테고리를 바꿔도 고른 태그는 유지하고, 페이지는 처음으로 돌린다.
+      link.href = filterUrl(path, { ...state, [key]: value, page: 1 });
+      if (state[key] === value) link.setAttribute('aria-current', 'true');
+      else link.removeAttribute('aria-current');
+    }
+
+    const empty = find('empty');
+    const pages = find('pages');
+    const page = find('page');
+    const status = find('status');
+    if (empty) empty.hidden = result.total > 0;
+    if (pages) pages.hidden = result.pageCount < 2;
+    if (page) page.textContent = `${result.page} / ${result.pageCount}`;
+    if (status) status.textContent = `글 ${result.total}개`;
+    setPageLink(find('previous'), { ...state, page: result.page - 1 }, result.page > 1);
+    setPageLink(find('next'), { ...state, page: result.page + 1 }, result.page < result.pageCount);
+  };
+
+  root?.addEventListener('click', (event) => {
+    const link = (event.target as Element).closest('a');
+    const plain = event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+    if (!link || !plain || new URL(link.href).pathname !== path) return;
+    event.preventDefault();
+    history.pushState(null, '', link.href);
+    render();
+    if (link.closest('[data-pages]')) root.scrollIntoView();
+  });
+  addEventListener('popstate', render);
+  render();
+</script>

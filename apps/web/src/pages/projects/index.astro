@@ -1,0 +1,24 @@
+---
+import PageHeader from '../../components/PageHeader.astro';
+import ProjectRow from '../../components/ProjectRow.astro';
+import Base from '../../layouts/Base.astro';
+import { featuredFirst, getProjects } from '../../lib/content';
+
+const projects = featuredFirst(await getProjects());
+const description = '맡은 역할과 설계, 결과와 한계를 함께 적은 프로젝트 기록';
+---
+
+<Base title="프로젝트" description={description}>
+  <PageHeader title="프로젝트" description={description} />
+  <div class="shell">
+    {
+      projects.length > 0 ? (
+        <ul class="divide-y divide-line border-y border-line">
+          {projects.map((project) => <li><ProjectRow project={project} /></li>)}
+        </ul>
+      ) : (
+        <p class="border-t border-line py-12 text-sub">아직 공개한 프로젝트가 없습니다</p>
+      )
+    }
+  </div>
+</Base>

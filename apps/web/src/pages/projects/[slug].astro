@@ -1,0 +1,61 @@
+---
+import { render } from 'astro:content';
+import PostRow from '../../components/PostRow.astro';
+import Entry from '../../layouts/Entry.astro';
+import { getPosts, getProjects, type Post, type Project } from '../../lib/content';
+import { formatPeriod } from '../../lib/dates';
+
+export const getStaticPaths = async () => {
+  const [projects, posts] = await Promise.all([getProjects(), getPosts()]);
+  return projects.map((project) => ({
+    params: { slug: project.entry.data.slug },
+    props: {
+      project,
+      related: project.entry.data.relatedPosts.flatMap((id) => posts.find(({ entry }) => entry.id === id) ?? []),
+    },
+  }));
+};
+
+interface Props {
+  project: Project;
+  related: Post[];
+}
+const { project, related } = Astro.props;
+const { role, stack, links, demoUrl, periodStart, periodEnd } = project.entry.data;
+const { Content, headings } = await render(project.entry);
+const period = formatPeriod(periodStart, periodEnd);
+const allLinks = [...(demoUrl ? [{ label: '데모', url: demoUrl }] : []), ...links];
+---
+
+<Entry {...project.entry.data} publishedAt={project.publishedAt} headings={headings}>
+  <p slot="eyebrow" class="text-[0.9375rem]">
+    <a class="quiet-link text-sub underline underline-offset-4" href="/projects/">프로젝트</a>
+  </p>
+  <dl slot="facts" class="mt-8 grid grid-cols-[3.5rem_1fr] gap-x-6 gap-y-2 border-t border-line pt-6">
+    <dt class="text-muted">역할</dt>
+    <dd>{role}</dd>
+    {period && <><dt class="text-muted">기간</dt><dd class="tabular">{period}</dd></>}
+    {stack.length > 0 && <><dt class="text-muted">기술</dt><dd>{stack.join(', ')}</dd></>}
+    {
+      allLinks.length > 0 && (
+        <>
+          <dt class="text-muted">링크</dt>
+          <dd class="flex flex-wrap gap-x-4">
+            {allLinks.map(({ label, url }) => <a class="text-link underline underline-offset-4" href={url}>{label}</a>)}
+          </dd>
+        </>
+      )
+    }
+  </dl>
+  <Content />
+  {
+    related.length > 0 && (
+      <section slot="after" aria-labelledby="related" class="mt-16 border-t border-line pt-8">
+        <h2 id="related" class="text-lg">관련 글</h2>
+        <ul class="divide-y divide-line">
+          {related.map((item) => <li><PostRow post={item} level="h3" /></li>)}
+        </ul>
+      </section>
+    )
+  }
+</Entry>

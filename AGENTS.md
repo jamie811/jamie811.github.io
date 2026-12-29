@@ -1,10 +1,10 @@
-# AGENTS.md — 무언가를 알아버렸다
+# AGENTS.md — 해 뜰 때까지
 
 ## 목표와 작업 범위
 - 한국어 기술 블로그 및 커리어 포트폴리오. 상단 메뉴 Home / Blog / Projects / About / Search.
 - 공개 사이트: Astro + React + TypeScript + Tailwind CSS, GitHub Pages, GitHub Actions.
 - 관리자: 직접 개발하며 집의 리눅스 서버에서 운영한다. 공개 사이트는 집 서버에 의존하지 않아야 한다.
-- 먼저 `docs/PLAN.md`, `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT_PLAN.md`, `docs/SETUP_CHECKLIST.md`를 읽을 것.
+- 먼저 `docs/PLAN.md`, `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT_PLAN.md`, `docs/SETUP_CHECKLIST.md`를 읽을 것. 화면을 고칠 때는 `docs/DESIGN_SYSTEM.md`를 따른다.
 - 문서의 '제안'은 확정 기술로 취급하지 말 것. 추가 서비스, 비용, 권한, 외부 전송, 디자인 방향은 사용자 승인 후 확정한다.
 
 ## 개발 규칙
