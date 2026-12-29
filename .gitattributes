@@ -1,0 +1,6 @@
+# 해시와 줄바꿈이 운영체제에 따라 달라지지 않게 한다
+* text=auto eol=lf
+*.webp binary
+*.png binary
+*.jpg binary
+*.jpeg binary

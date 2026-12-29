@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "type": "post",
+      "id": "sample-full",
+      "state": "live",
+      "slug": "sample-full",
+      "sourceRevision": "0000000000000000000000000000000000000000",
+      "contentHash": "b4f95b8f46e58da3d515bf232f8080ee21749bb346c2bd98a5a06da5eac48716",
+      "firstPublishedAt": "2026-12-29T00:00:00Z",
+      "lastPublishedAt": "2026-12-29T00:00:00Z"
+    },
+    {
+      "type": "post",
+      "id": "sample-minimal",
+      "state": "live",
+      "slug": "sample-minimal",
+      "sourceRevision": "0000000000000000000000000000000000000000",
+      "contentHash": "38d0374440700e4fe448e88dc651f33bea3f6e648568093f90fe28fbab05afc4",
+      "firstPublishedAt": "2026-12-29T00:00:00Z",
+      "lastPublishedAt": "2026-12-29T00:00:00Z"
+    },
+    {
+      "type": "project",
+      "id": "sample-project",
+      "state": "live",
+      "slug": "sample-project",
+      "sourceRevision": "0000000000000000000000000000000000000000",
+      "contentHash": "56eb402d6bae08b5f68aa4d5dcfbea453ef0fb78f403131468208b9d61fa12f6",
+      "firstPublishedAt": "2026-12-29T00:00:00Z",
+      "lastPublishedAt": "2026-12-29T00:00:00Z"
+    },
+    {
+      "type": "page",
+      "id": "about",
+      "state": "live",
+      "sourceRevision": "0000000000000000000000000000000000000000",
+      "contentHash": "4a7d094e30f613c3ae452c1593a78dfbee76ee2fde838a6335e67f8708bd4810",
+      "firstPublishedAt": "2026-12-29T00:00:00Z",
+      "lastPublishedAt": "2026-12-29T00:00:00Z"
+    },
+    {
+      "type": "taxonomy",
+      "id": "categories",
+      "state": "live",
+      "sourceRevision": "0000000000000000000000000000000000000000",
+      "contentHash": "fe04d40a08b2632a345ca857050e2d5b5fc88d29b64ffb9da4e9cb32cd766dce",
+      "firstPublishedAt": "2026-12-29T00:00:00Z",
+      "lastPublishedAt": "2026-12-29T00:00:00Z"
+    },
+    {
+      "type": "taxonomy",
+      "id": "tags",
+      "state": "live",
+      "sourceRevision": "0000000000000000000000000000000000000000",
+      "contentHash": "96e0494baddfe5e9bc26b8c7bbbe5586ab11d47c88b55fee29e61244e8e46409",
+      "firstPublishedAt": "2026-12-29T00:00:00Z",
+      "lastPublishedAt": "2026-12-29T00:00:00Z"
+    },
+    {
+      "type": "settings",
+      "id": "site",
+      "state": "live",
+      "sourceRevision": "0000000000000000000000000000000000000000",
+      "contentHash": "5966c1cb59735839d4af78af0940f0785ac57d02fbf1fdf3fe646d4817561c0c",
+      "firstPublishedAt": "2026-12-29T00:00:00Z",
+      "lastPublishedAt": "2026-12-29T00:00:00Z"
+    }
+  ]
+}

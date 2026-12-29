@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@astrojs/react": "7.1.11",
+    "@blog/shared": "0.1.0",
     "@tailwindcss/vite": "4.3.5",
     "astro": "7.5.4",
     "react": "19.3.1",
