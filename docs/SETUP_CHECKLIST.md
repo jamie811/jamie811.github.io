@@ -1,28 +1,88 @@
-# 초기 설정 및 Codex 인수인계
+# 초기 설정 및 개발 인수인계
+
+- 버전: v2.1 / 2026-12-29
+- 비밀번호, 토큰, SSH 키, 공인 IP를 이 문서에 적지 않는다.
 
 ## 완료
+
 - [x] 블로그명: 무언가를 알아버렸다
-- [x] 공개 저장소: `jamie811/jamie811.github.io` (main)
-- [x] 비공개 저장소: `jamie811/tech-blog-content` (main)
-- [x] GitHub Pages publishing source: GitHub Actions
-- [x] 기획/기능/설계/개발 문서 작성 및 저장소 등록
-- [x] 개발 에이전트 지침과 기본 디렉터리 (placeholder)
+- [x] 공개 저장소 `jamie811/jamie811.github.io` 생성
+- [x] 비공개 저장소 `jamie811/tech-blog-content` 생성
+- [x] Pages 배포 소스를 GitHub Actions로 설정
+- [x] 관리자 운영 위치를 집 서버로 결정
+- [x] AI 실행 방식을 로컬 Ollama로 결정
 
-## Codex — 초기 구현
-- [ ] 문서를 읽고 확정 사항과 기술 제안을 구분한 뒤 초기 구현 계획 작성
-- [ ] Node/npm 및 프레임워크 버전 호환성 확인·고정
-- [ ] Astro/React/TypeScript/Tailwind CSS 공개 앱 설치 및 로컬 빌드
-- [ ] 공통 헤더·레이아웃과 Home/Blog/Projects/About/Search 경로 기본 골격
-- [ ] 정적 site URL 및 asset 경로, 콘텐츠 schema, 샘플 공개 콘텐츠 테스트
-- [ ] lint/typecheck/test 및 Actions CI/Pages deploy 워크플로 작성
-- [ ] Pages 배포 성공 확인 및 실제 접속 검증
-- [ ] 디자인 레퍼런스·토큰 검토, DESIGN_SYSTEM.md 확정
-- [ ] 지정 스킬 원본/권한/라이선스 검토 및 승인 후 프로젝트 스킬 설치
+## 사용자가 직접 할 일
 
-## 관리자 구현 전 결정
-- [ ] 관리자 호스팅/API, 인증, DB 채택 여부 (Workers/Hono/D1/GitHub App 제안)
-- [ ] GitHub App 접근은 두 저장소에만 최소 권한으로 설정
-- [ ] 에디터/검색/통계/AI 공급자 확정 및 필요한 계정·시크릿 설정
-- [ ] 공개본 동기화 및 배포 상태 확인, 예약/삭제/이력·복원 테스트
+### 도메인
 
-디자인 및 관리자 상세 기술 결정, 실제 코드, 앱 인증과 시크릿, 스킬 설치는 미완료. Pages 설정만 완료했으며 사이트가 배포되었다는 뜻은 아니다.
+- [ ] 이름 결정, 첫해 가격과 갱신 가격 확인
+- [ ] 구입 후 자동 갱신과 등록자 정보 보호 설정
+- [ ] 등록 업체 계정에 2단계 인증 설정
+- [ ] Cloudflare에 도메인 추가, 네임서버 변경
+- [ ] GitHub 계정 설정에서 Pages용 도메인 소유 확인(TXT 레코드 유지)
+- [ ] 공개 저장소의 Pages 설정에 도메인을 **먼저** 입력한 뒤 DNS 레코드 추가
+- [ ] HTTPS 강제 사용 확인
+
+블로그용 DNS 레코드는 Cloudflare 프록시를 끈 'DNS only'로 시작한다. GitHub 인증서 발급과 충돌할 여지를 줄이기 위해서다. `admin` 주소는 Tunnel이 자동으로 만든다.
+
+### GitHub
+
+- [ ] 발행 App 생성: 공개 저장소에만 설치, Contents 읽기·쓰기
+- [ ] 발행 App의 ID와 개인키를 비공개 저장소 Actions Secrets에 저장
+- [ ] 관리자 App 생성(2단계): 비공개 저장소에만 설치, Contents·Actions 읽기·쓰기
+- [ ] GitHub 계정 2단계 인증 확인
+
+### 집 서버
+
+- [ ] OS 이름·버전, 남은 디스크 용량, SSD 여부 기록
+- [ ] 보안 업데이트 자동 적용
+- [ ] SSH 비밀번호 로그인 차단, 키 로그인만 허용
+- [ ] 공유기 포트 포워딩과 DMZ가 꺼져 있는지 확인
+- [ ] 방화벽 기본 수신 차단. Docker가 연 포트는 방화벽 규칙을 우회할 수 있으므로 포트 공개 여부를 따로 확인
+- [ ] Docker Engine과 Compose 설치
+- [ ] NVIDIA 드라이버와 NVIDIA Container Toolkit 설치
+- [ ] Tailscale 설치와 SSH 접속 확인
+- [ ] 정전 후 자동 켜짐(BIOS) 설정
+- [ ] 백업 저장 위치 결정
+
+### Ollama
+
+- [ ] `/srv/ai` 구성, `ai-blog`와 `ai-other` 네트워크를 따로 생성
+- [ ] 클라우드 기능 끄기, 시작 로그에서 확인
+- [ ] 외부 공개 서비스를 연결하기 전에 생성 API만 허용하는 내부 프록시 준비
+- [ ] 11434 포트가 외부와 집 내부망에 열려 있지 않은지 확인
+- [ ] 두 프로젝트가 함께 쓸 모델 후보 정리
+
+### Cloudflare (2단계)
+
+- [ ] Zero Trust 무료 플랜 활성화
+- [ ] 관리자 전용 Tunnel 생성(다른 서비스와 공유 금지), 토큰을 서버의 `secrets/`에 저장
+- [ ] `admin.<domain>`에 Access 적용, 본인 이메일만 허용
+- [ ] 로그인하지 않은 브라우저에서 접근 차단 확인
+
+## 개발 에이전트가 할 일
+
+### 시작 전
+
+- [ ] `docs/`의 5개 문서와 `AGENTS.md` 읽기
+- [x] `AGENTS.md`, `README.md`, `.gitignore`를 v2.1에 맞게 수정
+- [ ] 비공개 저장소 README를 새 구조에 맞게 수정
+
+### 1단계
+
+- [ ] Node.js와 프레임워크 버전 확인·고정
+- [ ] Astro 앱 초기화, 로컬 빌드, 테스트 배포
+- [ ] 발행 권한 시험 후 결과 기록
+- [ ] 비공개 저장소 구조 변경: `media/`, `archive/` 제거, `templates/` 추가(`schedules/`는 4단계)
+- [ ] 이후 작업은 `DEVELOPMENT_PLAN.md` 1단계 순서대로 진행
+
+## 첫 공개 전 최종 점검
+
+- [ ] 모든 메뉴와 링크가 개인 도메인에서 동작
+- [ ] 카카오톡 등에서 공유 미리보기 표시
+- [ ] 초안과 비공개 정보 유출 검사 통과
+- [ ] 회사 관련 내용의 공개 가능 여부 확인과 익명화
+- [ ] 개인정보 안내와 동의 처리를 마쳤다면 GA4 수집 켜기
+- [ ] 사이트 전체 `noindex` 해제(데모는 유지)
+- [ ] 구글 서치콘솔, 네이버 서치어드바이저 등록

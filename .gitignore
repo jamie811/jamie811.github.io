@@ -21,3 +21,8 @@ coverage/
 .DS_Store
 Thumbs.db
 *.log
+# admin server data
+secrets/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
