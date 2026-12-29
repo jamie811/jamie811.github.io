@@ -1,13 +1,11 @@
 ---
 import Horizon from '../components/Horizon.astro';
 import PostRow from '../components/PostRow.astro';
-import ProjectRow from '../components/ProjectRow.astro';
 import Base from '../layouts/Base.astro';
-import { featuredFirst, getPosts, getProjects, getSite } from '../lib/content';
+import { featuredFirst, getPosts, getSite } from '../lib/content';
 
 const site = await getSite();
-const posts = featuredFirst(await getPosts()).slice(0, 5);
-const projects = featuredFirst(await getProjects()).slice(0, 3);
+const posts = featuredFirst(await getPosts()).slice(0, 10);
 ---
 
 <Base>
@@ -22,22 +20,8 @@ const projects = featuredFirst(await getProjects()).slice(0, 3);
   </Horizon>
 
   {
-    projects.length > 0 && (
-      <section aria-labelledby="projects" class="shell mt-14 md:mt-10">
-        <div class="flex items-baseline justify-between border-b border-line pb-4">
-          <h2 id="projects" class="text-xl">프로젝트</h2>
-          <a href="/projects/" class="quiet-link py-1 text-[0.9375rem] text-sub">전체 프로젝트</a>
-        </div>
-        <ul class="divide-y divide-line">
-          {projects.map((project) => <li><ProjectRow project={project} level="h3" /></li>)}
-        </ul>
-      </section>
-    )
-  }
-
-  {
     posts.length > 0 && (
-      <section aria-labelledby="posts" class="shell mt-16">
+      <section aria-labelledby="posts" class="shell mt-14 md:mt-10">
         <div class="flex items-baseline justify-between border-b border-line pb-4">
           <h2 id="posts" class="text-xl">글</h2>
           <a href="/blog/" class="quiet-link py-1 text-[0.9375rem] text-sub">전체 글</a>
