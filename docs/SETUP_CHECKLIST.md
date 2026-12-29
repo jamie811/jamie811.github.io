@@ -66,14 +66,17 @@
 
 ### 시작 전
 
-- [ ] `docs/`의 5개 문서와 `AGENTS.md` 읽기
+- [x] v2.2 `docs/`의 5개 기준 문서와 `AGENTS.md` 읽기
 - [x] `AGENTS.md`, `README.md`, `.gitignore`를 v2.2에 맞게 수정
 - [ ] 비공개 저장소 README를 새 구조에 맞게 수정
 
 ### 1단계
 
-- [ ] Node.js와 프레임워크 버전 확인·고정
-- [ ] Astro 앱 초기화, 로컬 빌드, 테스트 배포
+- [x] Node.js와 프레임워크 버전 확인·고정
+- [x] npm workspaces, Astro+React+TypeScript+Tailwind 초기화
+- [x] 로컬 lint, typecheck, build 및 smoke test 통과
+- [x] CI/Pages 테스트 배포 워크플로 구성
+- [ ] GitHub PR CI 통과, main Pages 배포 및 공개 버전 확인([검증 기록](STAGE_1_1_REPORT.md))
 - [ ] 발행 권한 시험 후 결과 기록: 검증 작업에 쓰기 토큰이 없고, 반영 작업이 허용 경로만 바꾸는지 포함
 - [ ] 비공개 저장소 구조 변경: `media/`, `archive/` 제거, `templates/` 추가(`schedules/`는 4단계)
 - [ ] 이후 작업은 `DEVELOPMENT_PLAN.md` 1단계 순서대로 진행

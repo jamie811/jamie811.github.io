@@ -8,7 +8,7 @@
 
 ## 현재 상태
 
-기획 문서와 초기 디렉터리 구조 등록 단계입니다. GitHub Pages의 배포 소스는 GitHub Actions로 설정했습니다. 앱, 의존성, CI/CD 워크플로, 관리자 API, 실제 사이트 배포는 아직 구현되지 않았습니다.
+v2.2 1-1단계에서 공개 Astro 앱, 잠금 파일, 정적 빌드 검사 및 CI/Pages 워크플로를 구성했습니다. 테스트 페이지는 검색 제외(`noindex`) 상태입니다. 원격 실행·배포 결과는 [1-1 검증 기록](docs/STAGE_1_1_REPORT.md)을 참조하세요. 관리자와 콘텐츠 발행 자동화는 아직 구현되지 않았습니다.
 
 ## 기획 문서
 
@@ -20,6 +20,7 @@
 | [DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md) | 개발 단계, Agent Skills, 테스트 |
 | [SETUP_CHECKLIST.md](docs/SETUP_CHECKLIST.md) | 초기 설정 현황과 Codex 시작 작업 |
 | [AGENTS.md](AGENTS.md) | 개발 에이전트 작업 규칙 |
+| [STAGE_1_1_REPORT.md](docs/STAGE_1_1_REPORT.md) | 초기 환경 검증 기록 |
 
 ## 기술 스택
 
@@ -36,8 +37,21 @@
 - `packages/shared/`: 공통 스키마/타입
 - `packages/publisher/`: 콘텐츠 검증·공개본 생성 (예정)
 - `deploy/`: 관리자 서버 배포 설정 (예정)
-- `.github/workflows/`: CI/CD (구현 예정)
+- `.github/workflows/`: CI 및 GitHub Pages 테스트 배포
 - `.agents/skills/`: 검토 및 승인된 프로젝트 스킬 (설치 예정)
 - `docs/`: 기획/설계/개발 문서
 
 공개 저장소에는 승인된 공개 콘텐츠만 포함합니다. 비공개 초안·토큰·내부 업무 자료는 넣지 않습니다.
+
+## 로컬 개발
+
+Node.js 24.24.0과 npm 11.21.3을 사용합니다. `.nvmrc`와 `package-lock.json`으로 버전을 고정합니다.
+
+```bash
+npm ci
+npm run dev
+npm run check
+npm run preview
+```
+
+`npm run check`는 lint → typecheck → build → 4개 정적 산출물 smoke test를 실행합니다. Astro 자체 텔레메트리를 원하지 않는 경우 `ASTRO_TELEMETRY_DISABLED=1` 환경변수를 설정할 수 있습니다(CI는 비활성화).

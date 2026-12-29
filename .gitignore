@@ -26,3 +26,5 @@ secrets/
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
+# local npm debug output and build reports
+npm-debug.log*

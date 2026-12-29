@@ -1,0 +1,21 @@
+---
+import ReactCheck from '../components/ReactCheck';
+import '../styles/global.css';
+import { siteConfig } from '../../site.config.mjs';
+---
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {siteConfig.noindex && <meta name="robots" content="noindex, nofollow" />}
+    <title>{siteConfig.title}</title>
+  </head>
+  <body class="min-h-screen bg-white text-neutral-900">
+    <main class="mx-auto max-w-3xl space-y-6 px-6 py-12">
+      <h1 class="text-3xl font-bold tracking-tight">{siteConfig.title}</h1>
+      <p>개발 환경 테스트 페이지입니다. 정식 블로그 디자인과 콘텐츠는 추후 공개됩니다.</p>
+      <ReactCheck client:load />
+    </main>
+  </body>
+</html>
