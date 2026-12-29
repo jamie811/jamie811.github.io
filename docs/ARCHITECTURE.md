@@ -201,7 +201,7 @@ schedules/<schedule-id>.json   # 대기 중인 예약 (4단계)
 templates/{post,project}.md
 ```
 
-현재 저장소에서 바꿀 점: `media/`와 `archive/`를 없앤다. 이미지는 각 콘텐츠 폴더에 두고, 보관 여부는 `status: archived`로 표시한다.
+이미지는 각 콘텐츠 폴더에 두고, 보관 여부는 `status: archived`로 표시한다. 1단계에서는 직접 넣은 `png`, `jpg`도 허용한다. `validate.yml`과 `publish.yml`은 1-7에서 추가한다.
 
 ## 8. 콘텐츠 모델
 
@@ -225,6 +225,7 @@ templates/{post,project}.md
 | `cover` | object, 선택 | `src`, `alt` |
 | `featured` | boolean | 기본 false |
 | `seo` | object, 선택 | `title`, `description`, `ogImage`, `canonical` |
+| `notes` | string, 선택 | 작성자 메모. 공개본에서 제거 |
 
 공개본에는 화면에 필요한 필드만 남긴다. `status`와 작성자 메모는 제거한다. `relatedPosts`에서 공개되지 않은 글의 ID도 제거해 초안의 존재가 드러나지 않게 한다. 나중에 비공개로 전환된 관련 글은 빌드할 때 표시하지 않는다.
 
@@ -236,7 +237,9 @@ templates/{post,project}.md
 
 ### 8.2 프로젝트
 
-글의 공통 필드(`summary`, `references`, `technologyVersions` 포함)에 `periodStart`, `periodEnd`, `role`, `stack[]`, `links[]`, `demoUrl`을 추가한다. `categoryId`는 쓰지 않는다.
+글의 공통 필드(`summary`, `references`, `technologyVersions` 포함)에 `periodStart`, `periodEnd`, `role`, `stack[]`, `links[]`, `demoUrl`을 추가한다. `role`은 필수다. 기간은 `"2027-01"`처럼 따옴표로 감싼 연-월이다. `categoryId`는 쓰지 않는다.
+
+소개 페이지(`pages/about`)는 `id`, `status`, `title`, `description`, `createdAt`이 필수이고 `summary`, `updatedAt`, `seo`, `notes`를 선택으로 쓴다. 페이지는 `about`만 허용한다.
 
 ### 8.3 공개 manifest
 
@@ -266,6 +269,26 @@ templates/{post,project}.md
 ```
 
 발행일은 여기에만 기록한다. 최초 발행일은 재발행해도 바뀌지 않는다. 비공개 전환 시 항목을 지우지 않고 `withdrawn`으로 바꾼다. slug와 해시는 지우고 ID, 마지막 revision, 최초 발행일만 남겨 날짜 유지와 9.3의 되돌림 방지에 쓴다. manifest는 저장소에만 두고 사이트 배포물에는 넣지 않는다. 민감정보 때문에 이력까지 지울 때는 이 항목도 삭제한다. 공개본의 `sourceRevision`은 비공개 저장소의 내용을 드러내지 않는다.
+
+`contentHash`는 대상 폴더의 파일을 이름순으로 정렬해 `이름\0파일 SHA-256\n`을 이어 붙인 값의 SHA-256이다. 운영체제에 따라 값이 달라지지 않도록 줄바꿈은 LF로 고정한다(`.gitattributes`).
+
+### 8.4 분류와 사이트 설정
+
+- 분류: `id`, `name`, `description`(선택). `id`는 공개 주소의 필터 값으로도 쓰므로 바꾸지 않는다. 순서는 파일에 적은 순서를 따른다.
+- 사이트 설정: `name`, `description`, `timezone`, `author`(필수), `links`, `defaultSeo`(선택). 사이트 주소와 `noindex`는 콘텐츠가 아니라 `apps/web/site.config.mjs`에서 관리한다.
+
+### 8.5 schema와 검증기
+
+schema는 `packages/shared` 한 곳에 두고 Astro, 검증기, 관리자가 함께 쓴다. 원본용과 공개용을 나누며, 정의하지 않은 항목은 모두 거부한다.
+
+`packages/publisher`의 검증기는 파일 사이의 관계를 검사한다: 중복 slug와 이전 slug, 없는 분류·관련 글, 이미지 누락과 대체 텍스트, 이미지 형식·크기, 외부 이미지, 본문 HTML, 비밀값 모양, 폴더와 ID 불일치. 공개본에서는 manifest의 해시와 slug도 비교한다.
+
+```bash
+node packages/publisher/src/cli.ts source ../tech-blog-content  # 비공개 원본
+npm run content:check                                           # 공개본
+```
+
+비밀값 검사는 흔한 모양만 찾으므로 사람의 확인을 대신하지 않는다. 이미지 위치정보(EXIF) 검사는 1-7에서 추가한다.
 
 ## 9. 발행 절차
 
@@ -305,11 +328,12 @@ sequenceDiagram
 
 **검증 작업**
 - 비공개 저장소는 읽기만 한다. 콘텐츠는 데이터로만 다루고 그 안의 코드, 스크립트, MDX를 실행하지 않는다.
-- 검증 도구와 빌드 코드는 공개 저장소 `main`의 코드를 사용한다. PR 브랜치의 코드는 사용하지 않는다.
+- 검증 도구와 빌드 코드는 공개 저장소 `main`의 `packages/publisher`를 사용한다. PR 브랜치나 비공개 저장소의 스크립트는 사용하지 않는다.
 - 공개본, 기준이 된 공개 commit SHA, 파일별 SHA-256을 artifact로 넘긴다. 보관 기간은 1일이다.
 
 **반영 작업**
 - 이 작업에서만 발행 App 토큰을 만든다. `npm install`이나 사이트 빌드를 하지 않는다.
+- 반영 직전의 검사 코드도 공개 저장소 `main`에서 가져온다. 비공개 저장소의 스크립트를 쓰면 관리자 서버가 침해됐을 때 검사를 무력화할 수 있다.
 - 해시가 맞고 공개 `main`이 기준 commit과 같은지 확인한다.
 - diff를 검사해 `apps/web/src/content/` 아래의 이번 발행 대상과 `manifest.json`만 바뀌었을 때 커밋한다. 심볼릭 링크, 실행 파일, 허용하지 않은 확장자는 거부한다.
 - 기준 commit이 달라졌으면 반영하지 않고 검증부터 다시 한다. 최대 3회 시도한다.

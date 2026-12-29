@@ -68,7 +68,7 @@
 
 - [x] v2.2 `docs/`의 5개 기준 문서와 `AGENTS.md` 읽기
 - [x] `AGENTS.md`, `README.md`, `.gitignore`를 v2.3에 맞게 수정
-- [ ] 비공개 저장소 README를 새 구조에 맞게 수정
+- [x] 비공개 저장소 README를 새 구조에 맞게 수정
 
 ### 1단계
 
@@ -79,7 +79,7 @@
 - [x] GitHub PR CI 통과, main Pages 배포 및 공개 버전 확인([검증 기록](STAGE_1_1_REPORT.md))
 - [x] 발행 시험 워크플로 작성·PR 검증(승인 시험 파일만 사용, 로컬 검사 8/8) ([검증 기록](STAGE_1_2_REPORT.md))
 - [x] 발행 권한 시험 후 결과 기록: 검증 작업에 쓰기 토큰이 없고, 반영 작업이 허용 경로만 바꾸는지 포함
-- [ ] 비공개 저장소 구조 변경: `media/`, `archive/` 제거, `templates/` 추가(`schedules/`는 4단계)
+- [x] 비공개 저장소 구조 변경: `media/`, `archive/` 제거, `templates/` 추가(`schedules/`는 4단계)
 - [ ] 이후 작업은 `DEVELOPMENT_PLAN.md` 1단계 순서대로 진행
 
 ## 첫 공개 전 최종 점검
@@ -90,6 +90,7 @@
 - [ ] `release.json`의 commit이 최신 발행과 일치
 - [ ] 회사 관련 내용의 공개 가능 여부 확인과 익명화
 - [ ] 개인정보 안내와 동의 처리를 마쳤다면 GA4 수집 켜기
+- [ ] 샘플 콘텐츠(`sample-*`)와 manifest 기록 삭제, 소개 페이지를 실제 내용으로 교체
 - [ ] 사이트 전체 `noindex` 해제(데모는 유지)
 - [ ] `robots.txt`가 정한 크롤러 정책과 일치
 - [ ] 글 1편 이상을 구조화 데이터 검사 도구로 확인

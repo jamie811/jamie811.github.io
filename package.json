@@ -9,11 +9,12 @@
   "scripts": {
     "dev": "npm run dev -w @blog/web",
     "lint": "eslint . --max-warnings=0",
-    "typecheck": "npm run typecheck -w @blog/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
     "build": "npm run build -w @blog/web",
     "preview": "npm run preview -w @blog/web",
-    "test": "node --test scripts/smoke.test.mjs",
-    "check": "npm run lint && npm run typecheck && npm run build && npm test"
+    "content:check": "node packages/publisher/src/cli.ts public apps/web/src/content",
+    "test": "npm run test --workspaces --if-present && node --test scripts/*.test.mjs",
+    "check": "npm run lint && npm run typecheck && npm run content:check && npm run build && npm test"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
