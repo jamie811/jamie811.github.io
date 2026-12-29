@@ -1,6 +1,6 @@
 # 기술 블로그 시스템 설계서
 
-- 버전: v2.1 (v1.1 대체) / 2026-12-29
+- 버전: v2.2 (v1.1 대체) / 2026-12-29
 - 구현 방식은 PLAN.md 5장의 확정·제안 구분을 따른다.
 
 ## 1. 설계 원칙
@@ -55,7 +55,7 @@ flowchart LR
 ```
 /srv/blog-admin/
   compose.yml          # api, cloudflared, backup
-  secrets/             # 권한 600, Git 제외
+  secrets/             # 디렉터리 700, 파일 600, Git 제외
   data/admin.sqlite    # WAL 모드, 로컬 디스크
   data/uploads/        # Git에 저장하기 전 이미지
 /srv/ai/
@@ -70,6 +70,7 @@ flowchart LR
 | `ollama` | 없음 | GPU 사용, RAM 한도는 다른 프로젝트와 함께 결정 |
 
 - 개발 중에는 `api`를 `127.0.0.1`에만 열고 Tailscale Serve로 접속한다.
+- `secrets/`의 소유자는 컨테이너 실행 사용자와 맞춘다. 서비스마다 필요한 파일만 읽기 전용으로 연결한다.
 - 컨테이너는 root가 아닌 사용자로 실행하고 파일 시스템은 가능한 한 읽기 전용으로 둔다.
 - 재부팅 후 자동 시작되도록 `restart: unless-stopped`를 사용한다.
 
@@ -150,6 +151,8 @@ Tailscale 비상 접속은 별도 설정으로만 Access 검사를 대체하며,
 | 관리자 App | 비공개 | Contents 읽기·쓰기, Actions 읽기·쓰기 | 집 서버 |
 | 발행 App | 공개 | Contents 읽기·쓰기 | 비공개 저장소 Secrets |
 
+`Contents` 쓰기 권한은 저장소 전체에 적용되며 특정 폴더로 제한되지 않는다. 따라서 허용 경로는 9.2의 반영 작업이 직접 검사한다.
+
 관리자 서버가 뚫려도 공개 저장소에 직접 쓰지 못한다. 다만 발행 workflow를 호출할 수는 있으므로, 관리자 App에는 `Workflows` 권한을 주지 않아 검증 절차 자체를 바꾸지 못하게 한다. 공개 저장소의 배포 상태는 공개 API로 조회한다.
 
 공개 저장소의 `main`은 보호하되 발행 App의 콘텐츠 커밋만 예외로 둔다. 예외 설정이 실제로 동작하는지 1단계 초반에 시험한다.
@@ -170,7 +173,7 @@ apps/web/
     pages/about/{index.md, *.webp}
     taxonomy/{categories,tags}.yml
     settings/site.yml
-    manifest.json      # 공개 상태의 기준
+    manifest.json      # 공개 저장소에 반영된 콘텐츠 목록
   src/content.config.ts
 apps/admin/            # React UI, 데모 빌드 포함
 apps/api/              # Hono 서버, DB migrations
@@ -208,8 +211,8 @@ templates/{post,project}.md
 |---|---|---|
 | `id` | string | 불변. 폴더 이름과 같음. 예: `20270105-pages-publish` |
 | `status` | enum | `draft`, `published`, `archived` |
-| `slug` | string | 글 안에서 유일. 발행 후 변경하면 이전 값을 `previousSlugs`에 추가 |
-| `previousSlugs` | string[] | 자동 이동 페이지 생성 |
+| `slug` | string | 글 안에서 유일. 최초 발행 후에는 바꾸지 않는 것이 원칙. 꼭 바꿔야 하면 이전 값을 `previousSlugs`에 추가 |
+| `previousSlugs` | string[] | 이전 주소마다 이동 페이지 생성. 다른 글이 재사용할 수 없음 |
 | `title`, `description` | string | 필수 |
 | `categoryId` | string | 분류 파일에 존재해야 함 |
 | `tagIds` | string[] | 중복 없음, 분류 파일에 존재 |
@@ -220,6 +223,8 @@ templates/{post,project}.md
 | `seo` | object, 선택 | `title`, `description`, `ogImage`, `canonical` |
 
 공개본에는 화면에 필요한 필드만 남긴다. `status`와 작성자 메모는 제거한다.
+
+**주소 변경의 한계**: GitHub Pages에서는 서버의 301 이동을 설정할 수 없다. Astro의 정적 이동 페이지(meta refresh)를 만들고 canonical은 새 주소로 지정한다. 이전 주소는 sitemap과 검색 색인에서 뺀다.
 
 ### 8.2 프로젝트
 
@@ -234,17 +239,25 @@ templates/{post,project}.md
     {
       "type": "post",
       "id": "20270105-pages-publish",
+      "state": "live",
       "slug": "pages-publish",
       "sourceRevision": "<비공개 저장소 commit SHA>",
       "contentHash": "<sha256>",
       "firstPublishedAt": "2027-01-05T03:00:00Z",
       "lastPublishedAt": "2027-01-05T03:00:00Z"
+    },
+    {
+      "type": "post",
+      "id": "20270103-old-post",
+      "state": "withdrawn",
+      "sourceRevision": "<비공개로 전환한 commit SHA>",
+      "firstPublishedAt": "2027-01-03T03:00:00Z"
     }
   ]
 }
 ```
 
-발행일은 여기에만 기록한다. 최초 발행일은 재발행해도 바뀌지 않는다. 비공개 전환 시 항목을 삭제한다. 공개본의 `sourceRevision`은 비공개 저장소의 내용을 드러내지 않는다.
+발행일은 여기에만 기록한다. 최초 발행일은 재발행해도 바뀌지 않는다. 비공개 전환 시 항목을 지우지 않고 `withdrawn`으로 바꾼다. slug와 해시는 지우고 ID, 마지막 revision, 최초 발행일만 남겨 날짜 유지와 9.3의 되돌림 방지에 쓴다. manifest는 저장소에만 두고 사이트 배포물에는 넣지 않는다. 민감정보 때문에 이력까지 지울 때는 이 항목도 삭제한다. 공개본의 `sourceRevision`은 비공개 저장소의 내용을 드러내지 않는다.
 
 ## 9. 발행 절차
 
@@ -258,41 +271,90 @@ templates/{post,project}.md
 
 ### 9.2 처리 순서
 
+발행 workflow를 **검증 작업**과 **반영 작업**으로 나눈다. 빌드에는 외부 npm 패키지가 실행되므로 공개 저장소 쓰기 토큰을 주지 않는다.
+
 ```mermaid
 sequenceDiagram
   participant U as 사람 또는 관리자
-  participant C as 비공개 저장소 Actions
+  participant V as 검증 작업<br/>쓰기 토큰 없음
+  participant W as 반영 작업<br/>발행 App 토큰
   participant S as 공개 저장소
   participant G as GitHub Pages
-  U->>C: targets, revision 전달
-  C->>C: revision이 main에 포함되는지 확인
-  C->>C: 콘텐츠 검증, 허용 파일만 공개본 생성
-  C->>S: 최신 main 내려받기
-  C->>C: 공개본 적용 후 전체 빌드와 유출 검사
+  U->>V: targets, revision 전달
+  V->>V: revision과 되돌림 검사
+  V->>S: 최신 main 내려받기
+  V->>V: 콘텐츠 검증, 공개본 생성, 전체 빌드, 유출 검사
   alt 실패
-    C-->>U: 실패 원인. 공개 저장소 변경 없음
+    V-->>U: 실패 원인. 공개 저장소 변경 없음
   else 성공
-    C->>S: 한 커밋으로 반영
+    V->>W: 공개본, 기준 commit, 해시
+    W->>W: 해시, 경로, diff 검사
+    W->>S: 한 커밋으로 반영
     S->>G: 배포
-    U->>G: 공개 페이지 확인
+    U->>G: release.json으로 공개 버전 확인
   end
 ```
 
+**검증 작업**
+- 비공개 저장소는 읽기만 한다. 콘텐츠는 데이터로만 다루고 그 안의 코드, 스크립트, MDX를 실행하지 않는다.
+- 검증 도구와 빌드 코드는 공개 저장소 `main`의 코드를 사용한다. PR 브랜치의 코드는 사용하지 않는다.
+- 공개본, 기준이 된 공개 commit SHA, 파일별 SHA-256을 artifact로 넘긴다. 보관 기간은 1일이다.
+
+**반영 작업**
+- 이 작업에서만 발행 App 토큰을 만든다. `npm install`이나 사이트 빌드를 하지 않는다.
+- 해시가 맞고 공개 `main`이 기준 commit과 같은지 확인한다.
+- diff를 검사해 `apps/web/src/content/` 아래의 이번 발행 대상과 `manifest.json`만 바뀌었을 때 커밋한다. 심볼릭 링크, 실행 파일, 허용하지 않은 확장자는 거부한다.
+- 기준 commit이 달라졌으면 반영하지 않고 검증부터 다시 한다. 최대 3회 시도한다.
+
+**공통 규칙**
 - 동시에 여러 발행이 들어와도 순서대로 처리한다. GitHub Actions의 `concurrency`에 `queue: max`를 사용한다. 기본값은 대기 중인 이전 실행을 취소하므로 주의한다.
-- 빌드 중 공개 저장소가 바뀌면 최신 상태에서 다시 적용하고 빌드한다. 최대 3회 시도한다.
 - `publish`는 해당 revision의 `status`가 `published`일 때만, `unpublish`는 `archived` 또는 `draft`일 때만 허용한다.
-- 글이 쓰는 분류가 아직 공개되지 않았으면 분류도 함께 반영한다.
-- 발행 App 토큰으로 커밋한다. workflow 기본 토큰은 다른 저장소에 쓸 수 없다.
+- 글이 쓰는 분류가 아직 공개되지 않았으면 분류도 함께 반영한다. 이때 추가된 분류 파일도 발행 대상에 포함해 diff를 검사한다.
 - 입력값은 셸 명령에 직접 끼워 넣지 않고 환경변수로 전달해 schema로 검사한다.
 
-### 9.3 관리자의 작업 추적
+### 9.3 되돌림 방지
+
+즉시 발행, 재시도, 예약 발행, 비공개 전환에 모두 적용한다.
+
+1. 요청한 revision은 비공개 `main`에 포함되어야 한다.
+2. 대상별로 manifest의 `sourceRevision`과 비교해 같거나 더 새로운 revision만 허용한다. `withdrawn` 항목도 비교한다.
+3. 최신 비공개 `main`에서 대상의 `status`가 요청과 맞아야 한다. 보관한 글의 옛 발행을 재시도해도 공개되지 않는다.
+4. 하나라도 맞지 않으면 전체 요청을 반영하지 않고 이유를 표시한다.
+
+옛 버전을 강제로 발행하는 기능은 만들지 않는다. 예전 내용으로 돌아가려면 그 내용을 **새 커밋으로 복원한 뒤** 일반 발행한다.
+
+### 9.4 발행 상태와 실제 공개 확인
+
+공개 저장소에 커밋됐다고 방문자에게 보이는 것은 아니다. Pages 배포가 실패하면 저장소는 새 내용이고 사이트는 이전 내용이다.
+
+| 화면 표시 | 판단 기준 |
+|---|---|
+| 임시저장됨 | SQLite 저장 완료 응답 |
+| 원본 저장됨 | 비공개 Git commit 확인 |
+| 공개 저장소 반영됨 | 공개 Git commit 확인 |
+| 배포 중 | Pages 배포 실행 중 |
+| 발행 완료 | 배포 성공 + 사이트의 `release.json`과 대상 페이지 확인 |
+| 배포 실패 | 이전 사이트 유지. 배포만 재시도 |
+
+배포할 때마다 사이트 루트에 `release.json`을 만든다.
+
+```json
+{ "schemaVersion": 1, "commit": "<공개 저장소 commit SHA>" }
+```
+
+- 공개된 commit이 이번 발행 commit과 같거나 그 이후이면 배포된 것으로 본다.
+- 발행은 대상 페이지가 열리는지, 비공개 전환은 대상 페이지가 404인지도 확인한다.
+- 캐시 때문에 이전 파일이 보일 수 있으므로 최대 15분간 다시 확인한다. 그 뒤에도 다르면 '공개 확인 필요'로 표시하고 성공이나 배포 실패로 단정하지 않는다.
+- `release.json`에는 비공개 저장소 정보나 미발행 콘텐츠 정보를 넣지 않는다.
+
+### 9.5 관리자의 작업 추적
 
 1. 작업을 DB에 `queued`로 저장한 뒤 workflow를 호출한다.
 2. 30초 간격으로 GitHub를 조회한다. 외부에 열린 주소가 없으므로 웹훅을 쓰지 않는다.
-3. 공개 commit의 배포가 끝나면 실제 페이지와 manifest를 확인하고 `succeeded`로 바꾼다.
+3. 9.4의 기준으로 실제 공개를 확인한 뒤에만 `succeeded`로 바꾼다.
 4. 서버가 중간에 꺼졌으면 재시작 후 `job_id`로 기존 실행을 먼저 찾는다. 없을 때만 다시 호출한다.
 
-### 9.4 예약 발행
+### 9.6 예약 발행
 
 예약 정보는 비공개 Git에 저장하고 **GitHub Actions만 실행한다.** 집 서버는 예약 파일을 만들고 지우기만 하므로 꺼져 있어도 발행되고, 실행 주체가 둘이 되어 중복되는 일도 없다.
 
@@ -310,13 +372,13 @@ sequenceDiagram
 3. 성공하면 예약 파일을 삭제한다. 실패하면 파일을 남겨 다음 실행에서 다시 시도한다.
 4. 예정 시각에서 24시간이 지난 예약은 실행하지 않고 '확인 필요'로 남긴다.
 
-**되돌림 방지**: 예약 후 같은 콘텐츠를 더 새로운 revision으로 발행했거나 보관했다면 예약을 실행하지 않고 '확인 필요'로 둔다. 그러지 않으면 예약이 공개본을 옛 버전으로 되돌릴 수 있다.
+**되돌림 방지**: 9.3을 그대로 적용한다. 예약 후 더 새로운 버전을 발행했거나 보관했다면 실행하지 않고 '확인 필요'로 둔다.
 
 **한계**: GitHub의 예약 실행은 늦어지거나 누락될 수 있어 정시 발행을 보장하지 않는다. 이미 시작된 발행은 취소할 수 없다.
 
-**사용량**: 한 번에 1분으로 계산하면 1시간 주기는 월 약 720분, 30분 주기는 약 1,440분, 15분 주기는 약 2,880분이다. GitHub Free의 월 2,000분 안에서 다른 작업도 해야 하므로 1시간으로 시작하고 실제 사용량을 본 뒤 조정한다. 예약 기능을 도입하기 전에는 `schedule.yml`을 켜지 않는다.
+**사용량**: 한 번에 1분으로 계산하면 1시간 주기는 월 약 720분, 30분 주기는 약 1,440분, 15분 주기는 약 2,880분이다. GitHub Free는 비공개 저장소에 월 12달러 상당의 사용량을 제공하며, 표준 Linux 실행 환경으로 환산하면 약 2,000분이다. 이 안에서 다른 작업도 해야 하므로 1시간으로 시작하고 실제 사용량을 본 뒤 조정한다. 예약 기능을 도입하기 전에는 `schedule.yml`을 켜지 않는다.
 
-### 9.5 삭제의 한계
+### 9.7 삭제의 한계
 
 비공개로 전환해도 공개 저장소의 과거 Git 이력, 검색엔진 캐시, 다른 사람이 받은 사본은 남을 수 있다. 민감한 정보가 공개됐다면 비밀값을 먼저 폐기하고 이력 정리를 별도로 진행한다.
 
@@ -326,13 +388,13 @@ sequenceDiagram
 |---|---|
 | `drafts` | content_type, content_id, body, frontmatter_json, base_revision, version, updated_at |
 | `uploads` | id, content_id, file_name, sha256, width, height, committed_at |
-| `jobs` | id, kind, targets_json, revision, status, attempts, run_id, public_commit, error_code, created_at, updated_at |
+| `jobs` | id, kind, targets_json, revision, status, stage, attempts, run_id, public_commit, error_code, created_at, updated_at |
 | `ai_suggestions` | id, content_id, kind, model, output, created_at, expires_at [4단계] |
 | `sessions` | token_hash, github_user_id, csrf_hash, expires_at |
 | `oauth_states` | state_hash, verifier, expires_at |
 | `audit_events` | id, actor_id, action, target, revision, result, created_at |
 
-`jobs`는 GitHub Actions 상태의 조회용 사본이다. 서로 다르면 GitHub와 공개 manifest를 기준으로 고친다. 예약은 비공개 Git이 기준이므로 테이블을 두지 않는다.
+`jobs`는 GitHub Actions 상태의 조회용 사본이다. 서로 다르면 GitHub, 공개 manifest, `release.json`을 기준으로 고친다. 예약은 비공개 Git이 기준이므로 테이블을 두지 않는다.
 
 **저장 위치 기준**
 
@@ -341,7 +403,8 @@ sequenceDiagram
 | 작성 중인 글, 자동저장 | SQLite |
 | Git 저장 전 이미지 | 서버 볼륨 |
 | 저장한 글·이미지, 변경 이력, 예약 | 비공개 Git |
-| 공개된 글·이미지, 공개 상태 | 공개 Git |
+| 공개 저장소에 반영된 글·이미지 | 공개 Git |
+| 방문자에게 실제로 보이는 버전 | 배포된 사이트의 `release.json` |
 | 발행 작업 상태 | GitHub Actions |
 | 세션, 감사 기록, AI 생성 결과 | SQLite |
 
@@ -416,8 +479,10 @@ GitHub Pages에서는 응답 헤더를 직접 설정할 수 없다. 공개 사�
 | 비밀값 | 비밀번호 관리자에 별도 보관 | 변경 시 | 최신 |
 
 - 실행 중인 SQLite 파일을 단순 복사하지 않는다. Backup API 또는 `VACUUM INTO`를 사용한다.
+- **DB를 먼저, 업로드 이미지를 나중에** 백업하고 하나의 백업 묶음으로 기록한다. 이미지는 덮어쓰지 않고 새 이름으로 저장하며, 삭제한 이미지도 백업 보관 기간이 지난 뒤 지운다. 그래야 DB에 기록된 이미지가 묶음에서 빠지지 않는다.
+- 백업이 끝나면 DB가 참조하는 이미지가 모두 있는지 해시로 확인한다.
 - 백업은 집 서버 디스크 밖에 최소 1부 둔다. 복호화 키를 서버에만 두지 않는다.
-- 새 디렉터리에 복원해 로그인과 초안 열기까지 확인하는 시험을 분기마다 한다.
+- 같은 묶음의 DB와 이미지를 새 디렉터리에 복원해 로그인, 초안 열기, 이미지 표시까지 확인하는 시험을 분기마다 한다.
 - 디스크와 GPU 온도, 여유 공간, 마지막 백업 시각을 점검한다. 갑작스러운 정전에 대비해 UPS를 권장한다.
 
 ## 17. 확인한 근거
