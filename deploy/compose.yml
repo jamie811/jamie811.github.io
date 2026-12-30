@@ -14,9 +14,19 @@ services:
     environment:
       NODE_ENV: production
       ADMIN_BIND: 0.0.0.0
-    networks: [private]
+      ADMIN_AUTH_CONFIG: /run/secrets/admin-auth.json
+    networks:
+      private: {}
+      auth-egress:
+        gw_priority: 1
     volumes:
       - data:/app/data
+      - type: bind
+        source: ${ADMIN_AUTH_FILE:-./secrets/admin-auth.json}
+        target: /run/secrets/admin-auth.json
+        read_only: true
+        bind:
+          create_host_path: false
     tmpfs:
       - /tmp:rw,noexec,nosuid,nodev,size=16m
     healthcheck:
@@ -28,5 +38,7 @@ services:
 networks:
   private:
     internal: true
+  auth-egress:
+    driver: bridge
 volumes:
   data:

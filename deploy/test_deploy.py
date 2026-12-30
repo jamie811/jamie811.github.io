@@ -51,7 +51,9 @@ class DeploymentTests(unittest.TestCase):
         self.state = self.dir / "fake.json"
         self.log = self.dir / "docker.log"
         self.images = self.dir / ".state" / "images"
-        self.env = dict(os.environ, PATH=str(self.dir) + ":" + os.environ["PATH"],
+        self.auth = self.dir / "auth.json"
+        self.auth.write_text("{}")
+        self.env = dict(os.environ, ADMIN_AUTH_FILE=str(self.auth), PATH=str(self.dir) + ":" + os.environ["PATH"],
                         FAKE_STATE=str(self.state), FAKE_LOG=str(self.log))
 
     def run_deploy(self, *args, fail=False, **env):
@@ -87,6 +89,14 @@ class DeploymentTests(unittest.TestCase):
         self.run_deploy("deploy", A, fail=True, FAIL_UP=A)
         self.assertEqual(json.loads(self.state.read_text()), {})
         self.assertFalse(self.images.exists())
+
+    def test_missing_auth_leaves_service_unchanged(self):
+        self.run_deploy("deploy", A)
+        self.auth.unlink()
+        self.log.write_text("")
+        self.run_deploy("deploy", B, fail=True)
+        self.assertEqual(self.log.read_text(), "")
+        self.assertEqual(self.images.read_text().splitlines(), [A, ""])
 
     def test_invalid_digest(self):
         self.run_deploy("deploy", "ghcr.io/jamie811/techlog-admin:latest", fail=True)

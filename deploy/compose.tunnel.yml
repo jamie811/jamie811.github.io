@@ -1,0 +1,30 @@
+name: blog-admin-tunnel
+services:
+  cloudflared:
+    image: ${TUNNEL_IMAGE:?Supply an immutable cloudflared image digest}
+    restart: unless-stopped
+    user: "65532:65532"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    cpus: 0.5
+    mem_limit: 256m
+    pids_limit: 128
+    command: ["tunnel", "--no-autoupdate", "run", "--token-file", "/run/secrets/cloudflared.token"]
+    volumes:
+      - type: bind
+        source: ./secrets/cloudflared.token
+        target: /run/secrets/cloudflared.token
+        read_only: true
+        bind:
+          create_host_path: false
+    networks:
+      egress:
+        gw_priority: 1
+      admin-private: {}
+networks:
+  egress:
+    driver: bridge
+  admin-private:
+    external: true
+    name: blog-admin_private
