@@ -66,6 +66,36 @@
       "contentHash": "2608723d0935d5d4c190f0502a6d0e750b0bf08efb562c6d6b81736e5f0d60d0",
       "firstPublishedAt": "2026-12-29T00:00:00Z",
       "lastPublishedAt": "2026-12-29T07:28:10Z"
+    },
+    {
+      "type": "post",
+      "id": "20261230-github-skills",
+      "state": "live",
+      "slug": "using-github-skills",
+      "sourceRevision": "0706977db6176825e9cb13a406c7a763eb50c1f0",
+      "contentHash": "839769cb800a2dec4c2e22e5d808da5b4d2d98b6213fe938bfa2c60a7cf930fa",
+      "firstPublishedAt": "2026-12-30T06:11:10Z",
+      "lastPublishedAt": "2026-12-30T06:11:10Z"
+    },
+    {
+      "type": "post",
+      "id": "20261230-korean-search",
+      "state": "live",
+      "slug": "building-korean-search",
+      "sourceRevision": "0706977db6176825e9cb13a406c7a763eb50c1f0",
+      "contentHash": "99746a5d7abb90f9b0b5aa00efd399f5f7e938152ed77abe2e1e9a4737f1a150",
+      "firstPublishedAt": "2026-12-30T06:11:10Z",
+      "lastPublishedAt": "2026-12-30T06:11:10Z"
+    },
+    {
+      "type": "post",
+      "id": "20261230-custom-admin",
+      "state": "live",
+      "slug": "why-build-custom-admin",
+      "sourceRevision": "0706977db6176825e9cb13a406c7a763eb50c1f0",
+      "contentHash": "85e99adbc16df6bc6937ad91b46163696f81a3d89b262fb772541c67b521812a",
+      "firstPublishedAt": "2026-12-30T06:11:10Z",
+      "lastPublishedAt": "2026-12-30T06:11:10Z"
     }
   ]
 }
