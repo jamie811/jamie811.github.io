@@ -47,6 +47,7 @@ const current = (href: string) => {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     {(siteConfig.noindex || missing) && <meta name="robots" content="noindex, nofollow" />}
+    {path === '/' && Object.entries(siteConfig.verification).map(([name, content]) => <meta name={name} content={content} />)}
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     {

@@ -35,6 +35,12 @@ test('모든 페이지에 언어, 제목, 설명, h1 하나, 검색 설정이 �
   }
 });
 
+test('첫 화면에 검색엔진 소유 확인 값이 있다', () => {
+  for (const [name, content] of Object.entries(siteConfig.verification)) {
+    assert.ok(read('index.html').includes(`<meta name="${name}" content="${content}">`), name);
+  }
+});
+
 test('제목 단계가 건너뛰지 않는다', () => {
   for (const [path, html] of pages) {
     const levels = [...html.matchAll(/<h([1-6])[\s>]/g)].map(([, level]) => Number(level));
