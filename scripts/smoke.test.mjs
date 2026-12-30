@@ -13,12 +13,16 @@ const pages = readdirSync(dist, { recursive: true })
   .filter((path) => path.endsWith('.html'))
   .map((path) => [path, read(path)]);
 
-test('다섯 메뉴와 상세 페이지가 모두 만들어진다', () => {
+const hasProjects = pages.some(([path]) => /^projects\/[^/]+\/index\.html$/.test(path));
+
+test('메뉴와 상세 페이지가 모두 만들어진다', () => {
   const paths = pages.map(([path]) => path);
   for (const path of ['index.html', 'blog/index.html', 'projects/index.html', 'about/index.html', 'search/index.html']) {
     assert.ok(paths.includes(path), path);
   }
   assert.ok(paths.some((path) => /^blog\/[^/]+\/index\.html$/.test(path)));
+  // 공개한 프로젝트가 없으면 메뉴에 나오지 않는다.
+  assert.equal(/<nav aria-label="주 메뉴"[\s\S]*?href="\/projects\/"[\s\S]*?<\/nav>/.test(read('index.html')), hasProjects);
 });
 
 test('모든 페이지에 언어, 제목, 설명, h1 하나, 검색 설정이 있다', () => {
@@ -115,7 +119,7 @@ test('sitemap과 RSS에는 공개 페이지만 있고 날짜는 콘텐츠를 따
   const sitemap = read('sitemap.xml');
   const urls = [...sitemap.matchAll(/<loc>([^<]+)</g)].map(([, url]) => url);
   const expected = pages
-    .filter(([path, html]) => !['404.html', 'search/index.html'].includes(path) && !isMoved(html))
+    .filter(([path, html]) => !['404.html', 'search/index.html', ...(hasProjects ? [] : ['projects/index.html'])].includes(path) && !isMoved(html))
     .map(([path]) => new URL(path.replace(/index\.html$/, ''), siteConfig.url).href);
   assert.deepEqual(urls.sort(), expected.sort());
   const feed = [...read('rss.xml').matchAll(/<guid[^>]*>([^<]+)</g)].map(([, url]) => url);

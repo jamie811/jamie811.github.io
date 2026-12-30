@@ -2,7 +2,7 @@
 import defaultImage from '../assets/og.png';
 import Logo from '../components/Logo.astro';
 import ThemeToggle from '../components/ThemeToggle.astro';
-import { getSite } from '../lib/content';
+import { getProjects, getSite } from '../lib/content';
 import { serializeJsonLd } from '../lib/seo';
 import { siteConfig } from '../../site.config.mjs';
 import '../styles/global.css';
@@ -25,10 +25,12 @@ const fullTitle = title ? `${title} | ${site.name}` : (site.defaultSeo?.title ??
 const absolute = (path: string) => new URL(path, siteConfig.url).href;
 const canonical = Astro.props.canonical ?? absolute(Astro.url.pathname);
 const image = Astro.props.image ?? { url: defaultImage.src, alt: `${site.name} 로고와 수평선 위로 떠오르는 해` };
+// 공개한 프로젝트가 없으면 메뉴에서 뺀다.
+const hasProjects = (await getProjects()).length > 0;
 const menu = [
   ['Home', '/'],
   ['Blog', '/blog/'],
-  ['Projects', '/projects/'],
+  ...(hasProjects ? ([['Projects', '/projects/']] as const) : []),
   ['About', '/about/'],
   ['Search', '/search/'],
 ] as const;

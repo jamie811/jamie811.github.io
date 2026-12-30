@@ -2,7 +2,7 @@
 
 실무와 개인 프로젝트에서 만난 문제를 어떻게 풀었는지 기록하는 기술 블로그입니다. 글을 쓰고 발행하는 도구도 직접 설계해 함께 공개합니다.
 
-- 공개 주소: 개인 도메인 구입 예정 (테스트 배포: https://jamie811.github.io/)
+- 공개 주소: `techlog.bytawan.com` 연결 준비 중 (테스트 배포: https://jamie811.github.io/)
 - 공개 저장소: `jamie811/jamie811.github.io`
 - 비공개 콘텐츠 저장소: `jamie811/tech-blog-content`
 
