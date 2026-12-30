@@ -1,0 +1,16 @@
+categories:
+  - id: ai-ax
+    name: AI & AX
+    description: LLM 활용, 업무 자동화, 도입 사례
+  - id: data-ml
+    name: Data & ML
+    description: 데이터 분석, 파이프라인, 머신러닝
+  - id: development
+    name: Development
+    description: 웹, 백엔드, 도구
+  - id: infra-devops
+    name: Infra & DevOps
+    description: 서버, 배포, 모니터링
+  - id: project-log
+    name: Project Log
+    description: 프로젝트 진행 기록과 회고

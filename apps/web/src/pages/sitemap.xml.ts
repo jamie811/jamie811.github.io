@@ -3,7 +3,7 @@ import { siteConfig } from '../../site.config.mjs';
 import { getAbout, getPosts, getProjects } from '../lib/content';
 import { escapeXml, modifiedAt } from '../lib/seo';
 
-/** 수정일은 빌드 시각이 아니라 콘텐츠의 발행·수정일이다. 검색 화면, 404, 이동 페이지는 넣지 않는다. */
+/** 수정일은 빌드 시각이 아니라 콘텐츠의 발행·수정일이다. 검색 화면, 404, 이동 페이지, 비어 있는 프로젝트 목록은 넣지 않는다. */
 export const GET: APIRoute = async () => {
   const [posts, projects, about] = await Promise.all([getPosts(), getProjects(), getAbout()]);
   const entries = (items: typeof posts | typeof projects) =>
@@ -16,7 +16,7 @@ export const GET: APIRoute = async () => {
     { url: '/', date: latest(postPages) },
     { url: '/blog/', date: latest(postPages) },
     ...postPages,
-    { url: '/projects/', date: latest(projectPages) },
+    ...(projectPages.length > 0 ? [{ url: '/projects/', date: latest(projectPages) }] : []),
     ...projectPages,
     { url: '/about/', date: modifiedAt(about.publishedAt, about.entry.data.updatedAt) },
   ];
