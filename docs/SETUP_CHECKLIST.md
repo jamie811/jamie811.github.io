@@ -36,14 +36,14 @@
 ### 개인 서버
 
 - [x] OS 이름·버전, 남은 디스크 용량 확인(사용자 제공 출력)
-- [ ] SSD 여부 확인
-- [ ] 보안 업데이트 자동 적용
+- [x] SSD 여부 확인
+- [x] 보안 업데이트 자동 적용
 - [ ] SSH 비밀번호 로그인 차단, 키 로그인만 허용
 - [ ] 네트워크 장비의 포트 포워딩과 DMZ가 꺼져 있는지 확인
 - [ ] 방화벽 기본 수신 차단. Docker가 연 포트는 방화벽 규칙을 우회할 수 있으므로 포트 공개 여부를 따로 확인
-- [x] Docker Engine 29.10.0, Compose 5.7.2 동작 확인(사용자 제공 출력; 일반 사용자 소켓 접근 불가, sudo 사용)
+- [x] Docker Engine과 Compose를 공식 apt 패키지로 설치. snap 패키지는 `no-new-privileges`와 충돌하므로 쓰지 않음([기록](STAGE_2_1_REPORT.md#서버에서-겪은-오류))
 - [x] NVIDIA 드라이버와 GPU 확인(사용자 제공 출력)
-- [ ] NVIDIA Container Toolkit 설치·동작 확인
+- [x] NVIDIA Container Toolkit 설치·동작 확인
 - [ ] Tailscale 설치와 SSH 접속 확인
 - [ ] 정전 후 자동 켜짐(BIOS) 설정
 - [ ] `secrets/` 디렉터리 700, 안의 파일 600으로 설정
@@ -85,10 +85,10 @@
 - [x] 관리자 전용 내부 네트워크·볼륨, 비root, 자원 한도, 외부 포트 미게시 구성
 - [x] Dockerfile, GHCR 빌드·게시 워크플로, 배포와 롤백 스크립트 작성
 - [x] 로컬 lint/typecheck/build/테스트 및 HTTP 상태 확인, 배포 모의 시험
-- [ ] GitHub PR CI, Docker 실제 빌드/격리 시험 통과
-- [ ] main GHCR 이미지 digest 확인
-- [ ] 기존 서비스·네트워크·볼륨·포트·접근 권한 실제 점검
-- [ ] 관리자 첫 배포, health 확인, 이전 digest 복구 시험
+- [x] GitHub PR CI, Docker 실제 빌드/격리 시험 통과
+- [x] main GHCR 이미지 digest 확인
+- [x] 기존 서비스·네트워크·볼륨·포트·접근 권한 실제 점검
+- [x] 관리자 첫 배포, health 확인, 이전 digest 복구 시험
 - [ ] 보안 점검 잔여 항목 확인(운영 영향 변경은 별도 승인)
 
 [2-1 검증 기록](STAGE_2_1_REPORT.md). 2-2 인증 전에는 외부 접속을 열지 않는다.

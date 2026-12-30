@@ -1,7 +1,7 @@
 # 2-1 관리자 초기 실행 환경 검증 기록
 
 - 기준일: 2026-12-30
-- 상태: 구현, 로컬 및 GitHub CI/GHCR 검증 완료. 운영 서버 배포·보안·실제 롤백 검증 대기
+- 상태: 구현, CI/GHCR, 실제 서버 배포·롤백·격리 검증 완료. 서버 접속 보안 정리 진행 중
 
 ## 범위
 
@@ -9,7 +9,7 @@ React/Vite/TypeScript/Tailwind UI와 Hono/Node API, health endpoint, 별도 Dock
 
 ## 운영 환경 점검
 
-기존 환경 확인과 운영 영향 검토를 진행했다. 상세 운영 환경, 설치 사양, 네트워크 정보, 자격 증명 및 서버 경로는 공개 기록에 포함하지 않는다. 운영 환경에는 변경을 적용하지 않았으며, 실제 배포·보안 검증은 대기 상태다.
+기존 환경 확인과 운영 영향 검토를 진행했다. 상세 운영 환경, 설치 사양, 네트워크 정보, 자격 증명 및 서버 경로는 공개 기록에 포함하지 않는다.
 
 ## 구현·검증
 
@@ -22,7 +22,10 @@ React/Vite/TypeScript/Tailwind UI와 Hono/Node API, health endpoint, 별도 Dock
 | Shell 문법 | 통과 |
 | 실제 Docker 빌드와 격리 시험 | PR 및 main GitHub-hosted runner의 Docker 빌드·health·UI·네트워크 격리 시험 통과 |
 | GHCR 게시 | main workflow 게시 성공, 로그에서 digest 확인 |
-| 실제 서버 배포/상태/롤백 | 미실행; 서버에서 검증 필요 |
+| 실제 서버 배포 | 성공. healthy, 외부 포트 없음, 읽기 전용, `no-new-privileges`, AppArmor `docker-default` 확인 |
+| 실제 서버 롤백 | 서로 다른 이미지 2개로 배포한 뒤 이전 버전으로 되돌리고, 다시 최신 버전으로 복귀 |
+| 서비스 간 격리 | 다른 서비스 네트워크에서 관리자 API 접속이 차단됨 |
+| 기존 AI 서비스 | 모델 목록과 GPU 사용이 이전과 같고, 포트는 서버 안쪽에만 열림 |
 
 ## GitHub 검증 기록
 
@@ -30,6 +33,15 @@ React/Vite/TypeScript/Tailwind UI와 Hono/Node API, health endpoint, 별도 Dock
 - main: [CI](https://github.com/jamie811/jamie811.github.io/actions/runs/52715035132), [Admin image](https://github.com/jamie811/jamie811.github.io/actions/runs/52715035194), [Pages](https://github.com/jamie811/jamie811.github.io/actions/runs/52715035184) 성공.
 - 검증·게시된 이미지: `ghcr.io/jamie811/techlog-admin@sha256:845725723dfe453e7cba7f4dfadf12e21e903e9cd0e78b197b14838025fc1a69`
 - 실제 서버에는 전체 monorepo를 클론하지 않고 관리자 폴더에 배포 파일만 배치한다. UI/API는 이미지에 포함된다. 웹은 별도 형제 폴더로 구분할 수 있으며 실제 공개 사이트는 Pages에서 운영한다.
+
+## 서버에서 겪은 오류
+
+첫 배포에서 컨테이너가 `exec /sbin/docker-init: operation not permitted`로 시작하지 못했다. `init`을 꺼도 다음 실행 파일에서 같은 오류가 났다.
+
+- 원인: snap으로 설치한 Docker와 `no-new-privileges`의 충돌. snap의 AppArmor 규칙 안에서 도는 Docker는 이 옵션이 켜지면 컨테이너를 `docker-default` 규칙으로 바꾸지 못한다([AppArmor 버그 1908448](https://bugs.launchpad.net/apparmor/+bug/1908448)). GitHub 실행 환경은 snap Docker가 아니라서 CI에서는 드러나지 않았다.
+- 해결: Docker를 공식 apt 패키지로 바꿨다. 보안 옵션, 이미지, 배포 파일은 바꾸지 않았다.
+- 확인: 공식 패키지에서 같은 이미지와 같은 설정이 그대로 정상 실행됐다.
+- 함께 필요한 것: 공식 패키지에서 GPU를 쓰려면 NVIDIA Container Toolkit을 따로 설치해야 한다. 기존 볼륨은 새 저장 위치로 복사했다.
 
 ## 설계 결정
 
@@ -41,4 +53,7 @@ React/Vite/TypeScript/Tailwind UI와 Hono/Node API, health endpoint, 별도 Dock
 
 ## 남은 확인
 
-[배포 절차](../deploy/README.md)에 따라 실제 서버의 프로젝트 충돌/중지 컨테이너/볼륨/네트워크 상태를 확인한 후 배포한다. 첫 이미지 healthy 및 자원 격리를 점검하고, 두 번째 검증 이미지 이후 실제 롤백 시험을 수행한다. 서버 보안 확인과 운영 영향 변경은 별도 승인한다. 완료 확인 전 2-2로 넘어가지 않는다.
+- 서버 접속 보안 정리와 확인
+- 업데이트로 Docker가 바뀐 뒤에는 관리자와 AI 서비스 상태를 다시 확인
+
+위 항목이 끝나기 전에는 2-2로 넘어가지 않는다.
