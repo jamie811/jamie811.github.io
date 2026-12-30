@@ -14,7 +14,7 @@ import { preparePublication } from '../src/prepare.ts';
 import { isAllowedPath, parseTargets, PublishError, type Target } from '../src/targets.ts';
 import { validateContent } from '../src/validate.ts';
 
-const sample = fileURLToPath(new URL('../../../apps/web/src/content', import.meta.url));
+const sample = fileURLToPath(new URL('../../../apps/web/test/fixtures/content', import.meta.url));
 const webp = await readFile(join(sample, 'posts/sample-full/cover.webp'));
 const MARKER = 'UNPUBLISHED_MARKER_DO_NOT_LEAK';
 

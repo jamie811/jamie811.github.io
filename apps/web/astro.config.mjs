@@ -3,9 +3,13 @@ import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
 import { siteConfig } from './site.config.mjs';
 
+// 시험용 콘텐츠로 빌드할 때는 결과와 캐시를 실제 사이트와 나눈다.
+const fixture = process.env.CONTENT_DIR;
+
 export default defineConfig({
   site: siteConfig.url,
   output: 'static',
+  ...(fixture && { outDir: './dist-fixture', cacheDir: './node_modules/.astro-fixture' }),
   trailingSlash: 'always',
   integrations: [react()],
   markdown: {
@@ -15,5 +19,10 @@ export default defineConfig({
       defaultColor: false,
     },
   },
-  vite: { plugins: [tailwindcss()] },
+  vite: {
+    plugins: [tailwindcss()],
+    ...(fixture && {
+      resolve: { alias: [{ find: /^\.\.\/content\/manifest\.json$/, replacement: `${fixture}/manifest.json` }] },
+    }),
+  },
 });

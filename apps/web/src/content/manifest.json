@@ -2,36 +2,6 @@
   "schemaVersion": 1,
   "items": [
     {
-      "type": "post",
-      "id": "sample-full",
-      "state": "live",
-      "slug": "sample-full",
-      "sourceRevision": "0000000000000000000000000000000000000000",
-      "contentHash": "01b3f86417fdf573ef424b32e9a7a924ba868685f868eeb1410ff5d7eeee7f67",
-      "firstPublishedAt": "2026-12-29T00:00:00Z",
-      "lastPublishedAt": "2026-12-29T00:00:00Z"
-    },
-    {
-      "type": "post",
-      "id": "sample-minimal",
-      "state": "live",
-      "slug": "sample-minimal",
-      "sourceRevision": "0000000000000000000000000000000000000000",
-      "contentHash": "38d0374440700e4fe448e88dc651f33bea3f6e648568093f90fe28fbab05afc4",
-      "firstPublishedAt": "2026-12-29T00:00:00Z",
-      "lastPublishedAt": "2026-12-29T00:00:00Z"
-    },
-    {
-      "type": "project",
-      "id": "sample-project",
-      "state": "live",
-      "slug": "sample-project",
-      "sourceRevision": "0000000000000000000000000000000000000000",
-      "contentHash": "56eb402d6bae08b5f68aa4d5dcfbea453ef0fb78f403131468208b9d61fa12f6",
-      "firstPublishedAt": "2026-12-29T00:00:00Z",
-      "lastPublishedAt": "2026-12-29T00:00:00Z"
-    },
-    {
       "type": "page",
       "id": "about",
       "state": "live",

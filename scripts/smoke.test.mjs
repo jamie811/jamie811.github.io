@@ -3,10 +3,11 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { siteConfig } from '../apps/web/site.config.mjs';
 
-const dist = new URL('../apps/web/dist/', import.meta.url);
+const dist = new URL(process.env.SMOKE_DIST ?? '../apps/web/dist/', import.meta.url);
 const read = (path) => readFileSync(new URL(path, dist), 'utf8');
 const allFiles = new Set(readdirSync(dist, { recursive: true }).map((path) => `/${path.replaceAll('\\', '/')}`));
 const isMoved = (html) => html.includes('http-equiv="refresh"');
+const escapeHtml = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 const pages = readdirSync(dist, { recursive: true })
   .map((path) => path.replaceAll('\\', '/'))
   .filter((path) => path.endsWith('.html'))
@@ -18,7 +19,6 @@ test('다섯 메뉴와 상세 페이지가 모두 만들어진다', () => {
     assert.ok(paths.includes(path), path);
   }
   assert.ok(paths.some((path) => /^blog\/[^/]+\/index\.html$/.test(path)));
-  assert.ok(paths.some((path) => /^projects\/[^/]+\/index\.html$/.test(path)));
 });
 
 test('모든 페이지에 언어, 제목, 설명, h1 하나, 검색 설정이 있다', () => {
@@ -46,19 +46,6 @@ test('사이트 안의 링크가 모두 실제 페이지로 이어진다', () =>
       assert.ok(files.has(target.endsWith('/') ? `${target}index.html` : target), `${path} → ${href}`);
     }
   }
-});
-
-test('JavaScript 없이도 글 본문, 작성자, 날짜, 출처가 있다', () => {
-  const html = read('blog/sample-full/index.html').replace(/<script[\s\S]*?<\/script>/g, '');
-  for (const text of ['Tawan', '핵심 요약', '사용한 기술과 버전', '참고 자료', '한국어 본문의 줄 길이']) {
-    assert.ok(html.includes(text), text);
-  }
-  assert.match(html, /<time datetime="\d{4}-\d{2}-\d{2}"/);
-});
-
-test('선택 항목이 없으면 빈 영역을 만들지 않는다', () => {
-  const html = read('blog/sample-minimal/index.html');
-  for (const text of ['핵심 요약', '사용한 기술과 버전', '참고 자료', '>목차<']) assert.ok(!html.includes(text), text);
 });
 
 test('로고 아이콘이 배포된다', () => {
@@ -107,18 +94,21 @@ test('페이지마다 다른 제목, 대표 주소, 공유 정보가 있다', ()
 });
 
 test('JSON-LD가 올바르고 화면 내용과 같다', () => {
-  const data = (path) => [...read(path).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(([, json]) => JSON.parse(json));
-  const types = (path) => data(path).map((item) => item['@type']);
-  assert.deepEqual(types('index.html'), ['WebSite']);
-  assert.deepEqual(types('about/index.html'), ['ProfilePage']);
-  assert.deepEqual(types('projects/sample-project/index.html'), ['BreadcrumbList']);
-  const [post, path] = data('blog/sample-full/index.html');
-  assert.deepEqual([post['@type'], path['@type']], ['BlogPosting', 'BreadcrumbList']);
-  const html = read('blog/sample-full/index.html').split('<body')[1];
-  for (const text of [post.headline, post.description, post.author.name, ...post.keywords]) assert.ok(html.includes(text), text);
+  const data = (html) => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(([, json]) => JSON.parse(json));
+  const types = (html) => data(html).map((item) => item['@type']);
+  assert.deepEqual(types(read('index.html')), ['WebSite']);
+  assert.deepEqual(types(read('about/index.html')), ['ProfilePage']);
   const about = read('about/index.html');
-  for (const url of post.author.sameAs) assert.ok(about.includes(`href="${url}"`), url);
-  for (const { item } of path.itemListElement) assert.ok(item.startsWith(siteConfig.url), item);
+  for (const [name, html] of pages.filter(([, page]) => !isMoved(page))) {
+    if (/^projects\/[^/]+\/index\.html$/.test(name)) assert.deepEqual(types(html), ['BreadcrumbList'], name);
+    if (!/^blog\/[^/]+\/index\.html$/.test(name)) continue;
+    const [post, path] = data(html);
+    assert.deepEqual([post['@type'], path['@type']], ['BlogPosting', 'BreadcrumbList'], name);
+    const body = html.split('<body')[1];
+    for (const text of [post.headline, post.description, post.author.name, ...(post.keywords ?? [])]) assert.ok(body.includes(escapeHtml(text)), `${name}: ${text}`);
+    for (const url of post.author.sameAs) assert.ok(about.includes(`href="${url}"`), url);
+    for (const { item } of path.itemListElement) assert.ok(item.startsWith(siteConfig.url), item);
+  }
 });
 
 test('sitemap과 RSS에는 공개 페이지만 있고 날짜는 콘텐츠를 따른다', () => {
@@ -128,14 +118,6 @@ test('sitemap과 RSS에는 공개 페이지만 있고 날짜는 콘텐츠를 따
     .filter(([path, html]) => !['404.html', 'search/index.html'].includes(path) && !isMoved(html))
     .map(([path]) => new URL(path.replace(/index\.html$/, ''), siteConfig.url).href);
   assert.deepEqual(urls.sort(), expected.sort());
-  const modified = /property="article:modified_time" content="([^"]+)"/.exec(read('blog/sample-full/index.html'))?.[1];
-  assert.ok(sitemap.includes(`/blog/sample-full/</loc><lastmod>${modified}</lastmod>`));
   const feed = [...read('rss.xml').matchAll(/<guid[^>]*>([^<]+)</g)].map(([, url]) => url);
   assert.deepEqual(feed.sort(), urls.filter((url) => /\/blog\/[^/]+\/$/.test(url)));
-});
-
-test('이전 주소는 새 주소로 이동하고 대표 주소도 새 주소다', () => {
-  const html = read('blog/sample-old/index.html');
-  assert.ok(html.includes('content="0;url=/blog/sample-full/"'));
-  assert.ok(html.includes(`<link rel="canonical" href="${new URL('/blog/sample-full/', siteConfig.url).href}">`));
 });

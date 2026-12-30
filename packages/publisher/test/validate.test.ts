@@ -6,7 +6,7 @@ import { test, type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { contentHash, validateContent } from '../src/index.ts';
 
-const publicContent = fileURLToPath(new URL('../../../apps/web/src/content', import.meta.url));
+const publicContent = fileURLToPath(new URL('../../../apps/web/test/fixtures/content', import.meta.url));
 const webp = await readFile(join(publicContent, 'posts/sample-full/cover.webp'));
 
 const front = (id: string, extra = '', status = 'published') => `---
