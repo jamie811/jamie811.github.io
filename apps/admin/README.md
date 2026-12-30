@@ -1,3 +1,5 @@
-# 관리자 화면
+# 관리자 UI (2-1)
 
-글 작성, 미리보기, 발행을 위한 React 화면. 2단계에서 만든다. 설계는 [ARCHITECTURE](../../docs/ARCHITECTURE.md)에 있다.
+React, TypeScript, Tailwind CSS, Vite 기반 초기 상태 화면이다.
+`npm run build:admin` 명령으로 UI와 API를 빌드한 뒤 `npm run start -w @blog/api`로 로컬에서 확인한다.
+로그인·초안·발행·AI 기능은 아직 제공하지 않는다. 외부 공개용 화면이 아니다.

@@ -17,7 +17,7 @@
 
 ## 진행 상황
 
-공개 블로그(1단계)의 화면, 검색, 검색 노출 설정, 발행 기능을 만들고 첫 글 세 편과 함께 공개했습니다. 다음은 관리자(2단계)입니다.
+공개 블로그(1단계)의 화면, 검색, 검색 노출 설정, 발행 기능을 만들고 첫 글 세 편과 함께 공개했습니다. 관리자(2단계)의 초기 실행 환경과 배포 설정을 구현했으며, 실제 서버 배포 및 검증을 진행할 예정입니다.
 
 ## 기획 문서
 
@@ -37,6 +37,7 @@
 | [STAGE_1_5_REPORT.md](docs/STAGE_1_5_REPORT.md) | 한국어 검색 비교와 검증 기록 |
 | [STAGE_1_6_REPORT.md](docs/STAGE_1_6_REPORT.md) | 검색 노출, 크롤러 정책, 404 검증 기록 |
 | [STAGE_1_7_REPORT.md](docs/STAGE_1_7_REPORT.md) | 발행 검증 기록 |
+| [STAGE_2_1_REPORT.md](docs/STAGE_2_1_REPORT.md) | 관리자 초기 환경·배포 검증 기록 |
 
 ## 기술 스택
 
@@ -52,7 +53,7 @@
 - `apps/api/`: 관리자 서버 API
 - `packages/shared/`: 공통 스키마/타입
 - `packages/publisher/`: 콘텐츠 검증, 공개본 생성, 반영, 공개 확인
-- `deploy/`: 관리자 서버 배포 설정 (예정)
+- `deploy/`: 관리자 서버 배포 설정([실행 절차](deploy/README.md))
 - `.github/workflows/`: CI 및 GitHub Pages 테스트 배포
 - `docs/`: 기획/설계/개발 문서
 
