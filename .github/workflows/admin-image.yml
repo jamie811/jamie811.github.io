@@ -1,0 +1,76 @@
+name: Admin image
+on:
+  pull_request:
+    branches: [main]
+    paths: ['apps/admin/**', 'apps/api/**', 'deploy/**', 'packages/**', 'package*.json', '.npmrc', '.dockerignore', 'tsconfig.packages.json', '.github/workflows/admin-image.yml']
+  push:
+    branches: [main]
+    paths: ['apps/admin/**', 'apps/api/**', 'deploy/**', 'packages/**', 'package*.json', '.npmrc', '.dockerignore', 'tsconfig.packages.json', '.github/workflows/admin-image.yml']
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: admin-image-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  IMAGE: ghcr.io/jamie811/techlog-admin
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test deployment state machine (mock Docker)
+        run: python3 deploy/test_deploy.py
+      - name: Build isolated runtime image
+        run: docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" -t blog-admin:ci -f deploy/Dockerfile .
+      - name: Test Compose, UI, API and network isolation
+        run: bash deploy/ci-smoke.sh blog-admin:ci
+      - name: Save tested image
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          docker save blog-admin:ci | gzip -1 > admin-image.tar.gz
+          sha256sum admin-image.tar.gz > admin-image.tar.gz.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          name: tested-admin-image
+          path: |
+            admin-image.tar.gz
+            admin-image.tar.gz.sha256
+          retention-days: 1
+  publish:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tested-admin-image
+      - name: Load only the tested image
+        run: |
+          set -euo pipefail
+          sha256sum --check admin-image.tar.gz.sha256
+          docker load -i admin-image.tar.gz
+          test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' blog-admin:ci)" = "$GITHUB_SHA"
+      - name: Publish immutable revision tag and record digest
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GHCR_USER" --password-stdin
+          tag="$IMAGE:sha-$GITHUB_SHA"
+          docker tag blog-admin:ci "$tag"
+          docker push "$tag"
+          # Pull the published manifest reference from the local repository digest.
+          digest="$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$tag" | grep -E "^$IMAGE@sha256:[0-9a-f]{64}$" | head -n 1)"
+          [[ "$digest" =~ ^ghcr\.io/jamie811/techlog-admin@sha256:[0-9a-f]{64}$ ]]
+          printf '### Tested administrator image\n\n`%s`\n' "$digest" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Published digest: %s\n' "$digest"

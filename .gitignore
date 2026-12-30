@@ -32,3 +32,6 @@ npm-debug.log*
 # personal tool settings
 /AGENTS.md
 /.agents/
+# Administrator deployment state (never commit image state or local data)
+/deploy/.state/
+/deploy/data/

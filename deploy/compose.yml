@@ -1,0 +1,32 @@
+name: blog-admin
+services:
+  api:
+    image: ${ADMIN_IMAGE:?Set an immutable GHCR image digest}
+    restart: unless-stopped
+    init: true
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    cpus: 2.0
+    mem_limit: 1g
+    pids_limit: 128
+    environment:
+      NODE_ENV: production
+      ADMIN_BIND: 0.0.0.0
+    networks: [private]
+    volumes:
+      - data:/app/data
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health',{signal:AbortSignal.timeout(3000)}).then(async r=>{if(!r.ok||(await r.json()).status!=='ok')process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 6
+      start_period: 5s
+networks:
+  private:
+    internal: true
+volumes:
+  data:

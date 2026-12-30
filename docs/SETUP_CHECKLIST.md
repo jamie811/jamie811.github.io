@@ -20,7 +20,7 @@
 - [ ] 구입 후 자동 갱신과 등록자 정보 보호 설정
 - [ ] 등록 업체 계정에 2단계 인증 설정
 - [x] Cloudflare에 도메인 추가(Cloudflare에서 구입해 네임서버 변경이 필요 없음)
-- [ ] GitHub 계정 설정에서 Pages용 도메인 소유 확인(TXT 레코드 유지)
+- [x] GitHub 계정 설정에서 Pages용 도메인 소유 확인(사용자 완료 보고, TXT 레코드 유지)
 - [x] 공개 저장소의 Pages 설정에 도메인을 **먼저** 입력한 뒤 DNS 레코드 추가
 - [x] HTTPS 강제 사용 확인
 
@@ -35,13 +35,15 @@
 
 ### 개인 서버
 
-- [ ] OS 이름·버전, 남은 디스크 용량, SSD 여부 기록
+- [x] OS 이름·버전, 남은 디스크 용량 확인(사용자 제공 출력)
+- [ ] SSD 여부 확인
 - [ ] 보안 업데이트 자동 적용
 - [ ] SSH 비밀번호 로그인 차단, 키 로그인만 허용
 - [ ] 네트워크 장비의 포트 포워딩과 DMZ가 꺼져 있는지 확인
 - [ ] 방화벽 기본 수신 차단. Docker가 연 포트는 방화벽 규칙을 우회할 수 있으므로 포트 공개 여부를 따로 확인
-- [ ] Docker Engine과 Compose 설치
-- [ ] NVIDIA 드라이버와 NVIDIA Container Toolkit 설치
+- [x] Docker Engine 29.10.0, Compose 5.7.2 동작 확인(사용자 제공 출력; 일반 사용자 소켓 접근 불가, sudo 사용)
+- [x] NVIDIA 드라이버와 GPU 확인(사용자 제공 출력)
+- [ ] NVIDIA Container Toolkit 설치·동작 확인
 - [ ] Tailscale 설치와 SSH 접속 확인
 - [ ] 정전 후 자동 켜짐(BIOS) 설정
 - [ ] `secrets/` 디렉터리 700, 안의 파일 600으로 설정
@@ -52,7 +54,8 @@
 - [ ] `/srv/ai` 구성, `ai-blog`와 `ai-other` 네트워크를 따로 생성
 - [ ] 클라우드 기능 끄기, 시작 로그에서 확인
 - [ ] 외부 공개 서비스를 연결하기 전에 생성 API만 허용하는 내부 프록시 준비
-- [ ] 11434 포트가 외부와 내부망에 열려 있지 않은지 확인
+- [x] 현재 Ollama Docker 포트가 루프백에만 게시됨을 확인(사용자 제공 출력)
+- [ ] Ollama 외부 및 서비스 간 실제 접근 차단 시험
 - [ ] 두 프로젝트가 함께 쓸 모델 후보 정리
 
 ### Cloudflare (2단계)
@@ -75,6 +78,20 @@
 - [x] 비공개 저장소 구조 변경: `media/`, `archive/` 제거, `templates/` 추가(`schedules/`는 4단계)
 - [x] 발행 workflow와 검사 도구 작성([검증 기록](STAGE_1_7_REPORT.md))
 - [x] 실제 발행 확인과 첫 공개([개발 계획](DEVELOPMENT_PLAN.md))
+
+### 2-1: 관리자 실행 환경
+
+- [x] React/TypeScript/Tailwind/Vite 및 Hono 초기 환경, 버전 고정
+- [x] 관리자 전용 내부 네트워크·볼륨, 비root, 자원 한도, 외부 포트 미게시 구성
+- [x] Dockerfile, GHCR 빌드·게시 워크플로, 배포와 롤백 스크립트 작성
+- [x] 로컬 lint/typecheck/build/테스트 및 HTTP 상태 확인, 배포 모의 시험
+- [ ] GitHub PR CI, Docker 실제 빌드/격리 시험 통과
+- [ ] main GHCR 이미지 digest 확인
+- [ ] 기존 서비스·네트워크·볼륨·포트·접근 권한 실제 점검
+- [ ] 관리자 첫 배포, health 확인, 이전 digest 복구 시험
+- [ ] 보안 점검 잔여 항목 확인(운영 영향 변경은 별도 승인)
+
+[2-1 검증 기록](STAGE_2_1_REPORT.md). 2-2 인증 전에는 외부 접속을 열지 않는다.
 
 ## 첫 공개 전 최종 점검
 

@@ -4,8 +4,14 @@
   "private": true,
   "type": "module",
   "packageManager": "npm@11.21.3",
-  "engines": { "node": "24.24.0", "npm": "11.21.3" },
-  "workspaces": ["apps/*", "packages/*"],
+  "engines": {
+    "node": "24.24.0",
+    "npm": "11.21.3"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
     "dev": "npm run dev -w @blog/web",
     "lint": "eslint . --max-warnings=0",
@@ -14,7 +20,8 @@
     "preview": "npm run preview -w @blog/web",
     "content:check": "node packages/publisher/src/cli.ts public apps/web/src/content",
     "test": "npm run test --workspaces --if-present && node --test scripts/*.test.mjs",
-    "check": "npm run lint && npm run typecheck && npm run content:check && npm run build && npm test"
+    "check": "npm run lint && npm run typecheck && npm run content:check && npm run build && npm run build:admin && npm test",
+    "build:admin": "npm run build -w @blog/admin && npm run build -w @blog/api"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
