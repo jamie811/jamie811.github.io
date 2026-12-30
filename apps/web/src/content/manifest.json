@@ -50,12 +50,9 @@
     {
       "type": "post",
       "id": "20261230-korean-search",
-      "state": "live",
-      "slug": "building-korean-search",
-      "sourceRevision": "0706977db6176825e9cb13a406c7a763eb50c1f0",
-      "contentHash": "99746a5d7abb90f9b0b5aa00efd399f5f7e938152ed77abe2e1e9a4737f1a150",
-      "firstPublishedAt": "2026-12-30T06:11:10Z",
-      "lastPublishedAt": "2026-12-30T06:11:10Z"
+      "state": "withdrawn",
+      "sourceRevision": "18a8e2f6735cbd3aa2dc7cf2b2455502ea1c94e9",
+      "firstPublishedAt": "2026-12-30T06:11:10Z"
     },
     {
       "type": "post",
