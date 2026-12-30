@@ -6,10 +6,12 @@ import { readAuthConfig } from './config.ts';
 import { createAccessVerifier } from './access.ts';
 import { createGithubIdentity } from './github.ts';
 import { AuthStore } from './auth-store.ts';
+import { openContentDatabase } from './content-db.ts';
 
 process.umask(0o077);
 const config = readAuthConfig(process.env.ADMIN_AUTH_CONFIG ?? '/run/secrets/admin-auth.json');
 const store = new AuthStore(process.env.ADMIN_AUTH_DB ?? '/app/data/auth.sqlite');
+const contentDb = openContentDatabase(process.env.ADMIN_CONTENT_DB ?? '/app/data/admin.sqlite');
 const uiDirectory = fileURLToPath(new URL('../../admin/dist/', import.meta.url));
 const app = createApp(uiDirectory, { config, store, verifyAccess: createAccessVerifier(config), githubIdentity: createGithubIdentity(config) });
 // The authenticated listener uses a different port from the bootstrap image.
@@ -19,7 +21,7 @@ const server = serve({ fetch: app.fetch, hostname, port: 3001 });
 const health = createServer((req, res) => {
   if (req.method !== 'GET' || req.url !== '/api/health') { res.writeHead(404).end(); return; }
   res.writeHead(200, {'Content-Type':'application/json','Cache-Control':'no-store'});
-  res.end(JSON.stringify({status:'ok', service:'blog-admin', stage:'2-2'}));
+  res.end(JSON.stringify({status:'ok', service:'blog-admin', stage:'2-3'}));
 });
 health.listen(3000, '127.0.0.1');
 let stopping = false;
@@ -27,7 +29,7 @@ const shutDown = () => {
   if (stopping) return;
   stopping = true;
   health.close();
-  server.close(() => { store.close(); process.exit(0); });
+  server.close(() => { contentDb.close(); store.close(); process.exit(0); });
 };
 process.once('SIGTERM', shutDown);
 process.once('SIGINT', shutDown);

@@ -1,0 +1,87 @@
+name: blog-admin-backup
+x-worker: &worker
+  image: ${ADMIN_IMAGE:?Use an immutable tested administrator image}
+  user: "1000:1000"
+  read_only: true
+  init: true
+  network_mode: none
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  cpus: 0.5
+  mem_limit: 256m
+  pids_limit: 64
+  entrypoint: ["node", "/app/apps/api/dist/backup-cli.js"]
+services:
+  backup:
+    <<: *worker
+    command: ["backup"]
+    tmpfs:
+      - /scratch:rw,noexec,nosuid,nodev,uid=1000,gid=1000,mode=0700,size=96m
+    volumes:
+      - data:/app/data:ro
+      - type: bind
+        source: ${BACKUP_DIR:?Set a pre-existing backup directory}
+        target: /backup
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${BACKUP_KEY_FILE:?Set a backup encryption key file}
+        target: /run/secrets/backup.key
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./compose.yml
+        target: /run/backup-config/compose.yml
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./compose.tunnel.yml
+        target: /run/backup-config/compose.tunnel.yml
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./deploy.sh
+        target: /run/backup-config/deploy.sh
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./compose.backup.yml
+        target: /run/backup-config/compose.backup.yml
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./backup.sh
+        target: /run/backup-config/backup.sh
+        read_only: true
+        bind:
+          create_host_path: false
+  restore:
+    <<: *worker
+    command: ["status"]
+    volumes:
+      - type: bind
+        source: ${BACKUP_DIR:?Set a pre-existing backup directory}
+        target: /backup
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${BACKUP_KEY_FILE:?Set a backup encryption key file}
+        target: /run/secrets/backup.key
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${RESTORE_DIR:?Set a separate restore test directory}
+        target: /restore
+        bind:
+          create_host_path: false
+volumes:
+  data:
+    external: true
+    name: ${BACKUP_DATA_VOLUME:-blog-admin_data}

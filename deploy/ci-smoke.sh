@@ -15,7 +15,16 @@ chmod 444 "$auth_file"
 export ADMIN_AUTH_FILE="$auth_file"
 compose() { docker compose --env-file /dev/null --project-name "$project" -f "$dir/compose.yml" "$@"; }
 # Only the temporary, per-run CI project and synthetic configuration are removed.
-trap 'compose down -v --timeout 10 || true; rm -f -- "$auth_file"' EXIT
+backup_work=""
+cleanup() {
+  compose down -v --timeout 10 || true
+  rm -f -- "$auth_file"
+  if [[ -n "$backup_work" ]]; then
+    backup_compose down --timeout 10 || true
+    sudo rm -rf -- "$backup_work"
+  fi
+}
+trap cleanup EXIT
 compose config --quiet
 compose up -d --wait --wait-timeout 90 api
 container="$(compose ps -q api)"
@@ -33,7 +42,7 @@ assert.equal(existsSync('/app/apps/web/src/content'),false);
 assert.equal(existsSync('/app/apps/api/src'),false);
 assert.equal(existsSync('/app/secrets'),false);
 const health=await fetch('http://127.0.0.1:3000/api/health');
-assert.deepEqual(await health.json(),{status:'ok',service:'blog-admin',stage:'2-2'});
+assert.deepEqual(await health.json(),{status:'ok',service:'blog-admin',stage:'2-3'});
 assert.equal((await fetch('http://127.0.0.1:3000/')).status,404);
 const base='http://127.0.0.1:3001';
 for (const path of ['/','/api/health','/api/session','/auth/login','/api/content/posts']) {
@@ -52,6 +61,7 @@ for (const asset of assets) {
   assert.equal((await fetch(base+asset)).status,401);
 }
 assert.equal(existsSync('/app/data/auth.sqlite'),true);
+assert.equal(existsSync('/app/data/admin.sqlite'),true);
 JS
 # The connector-side network can reach the authenticated port but not loopback health.
 docker run --rm --network "${project}_private" --entrypoint node blog-admin:ci --input-type=module -e '
@@ -66,4 +76,51 @@ for net in "${project}_private" "${project}_auth-egress"; do
   [[ -n "$ip" ]]
   docker run --rm --network bridge --entrypoint node blog-admin:ci -e 'fetch("http://"+process.argv[1]+":3001/api/session",{signal:AbortSignal.timeout(3000)}).then(()=>process.exit(1)).catch(()=>process.exit(0))' "$ip"
 done
-echo 'CI container health, authentication gate and network isolation tests passed.'
+# Synthetic data only, on this run's isolated manager volume.
+compose exec -T api node --input-type=module - <<'JS'
+import { DatabaseSync } from 'node:sqlite';
+import { createHash } from 'node:crypto';
+import { writeFileSync } from 'node:fs';
+const db=new DatabaseSync('/app/data/admin.sqlite');
+db.exec('PRAGMA foreign_keys=ON');
+db.prepare('INSERT INTO drafts VALUES (?,?,?,?,?,?,?)').run('posts','ci-draft','synthetic CI draft','{}',null,1,100);
+const bytes='synthetic CI image';
+writeFileSync('/app/data/uploads/ci.webp',bytes,{mode:0o600});
+db.prepare('INSERT INTO uploads VALUES (?,?,?,?,?,?,?,?)').run('ci-image','posts','ci-draft','ci.webp',createHash('sha256').update(bytes).digest('hex'),1,1,null);
+db.close();
+JS
+backup_compose() { docker compose --env-file /dev/null -p "$project-backup" -f "$dir/compose.backup.yml" "$@"; }
+backup_work="$(mktemp -d "$dir/.ci-backup-XXXXXX")"
+sudo install -d -m 700 -o 1000 -g 1000 "$backup_work/repository" "$backup_work/restore"
+printf '%064d\n' 1 >"$backup_work/key"
+sudo chown 1000:1000 "$backup_work/key"
+sudo chmod 400 "$backup_work/key"
+export BACKUP_DIR="$backup_work/repository" RESTORE_DIR="$backup_work/restore" BACKUP_KEY_FILE="$backup_work/key" BACKUP_DATA_VOLUME="${project}_data"
+backup_compose config --quiet
+backup_compose run --rm --no-deps --entrypoint node backup --input-type=module -e '
+  import assert from "node:assert/strict";
+  import {networkInterfaces} from "node:os";
+  import {writeFileSync,existsSync} from "node:fs";
+  assert(Object.values(networkInterfaces()).flat().every(a=>a.internal));
+  assert.throws(()=>writeFileSync("/app/data/negative-test","denied"),/EROFS|EACCES/);
+  assert(!existsSync("/var/run/docker.sock"));
+'
+result="$(backup_compose run --rm --no-deps backup)"
+printf '%s\n' "$result"
+backup_id="$(printf '%s\n' "$result" | sed -n 's/^Verified backup: //p')"
+[[ "$backup_id" =~ ^backup-[0-9]{8}T[0-9]{9}Z-[a-f0-9]{12}$ ]]
+backup_compose run --rm --no-deps restore restore "$backup_id"
+backup_compose run --rm --no-deps --entrypoint node restore --input-type=module -e '
+  import assert from "node:assert/strict";
+  import {DatabaseSync} from "node:sqlite";
+  import {existsSync,readFileSync} from "node:fs";
+  const root="/restore/"+process.argv[1];
+  const db=new DatabaseSync(root+"/admin.sqlite",{readOnly:true});
+  assert.equal(db.prepare("SELECT body FROM drafts").get().body,"synthetic CI draft");
+  db.close();
+  assert.equal(readFileSync(root+"/uploads/ci.webp","utf8"),"synthetic CI image");
+  assert(!existsSync(root+"/auth.sqlite"));
+  assert(!existsSync("/app/data/admin.sqlite"));
+' "$backup_id"
+compose exec -T api node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)})"
+echo 'CI container health, authentication gate, network isolation, and encrypted backup/restore tests passed.' 

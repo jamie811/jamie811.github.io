@@ -79,7 +79,7 @@ export function createApp(uiDirectory: string, {config, verifyAccess, githubIden
     deleteCookie(c, FLOW_COOKIE, cookieOptions);
     return c.json({ authenticated: false });
   });
-  app.get('/api/health', (c) => c.json({ status: 'ok', service: 'blog-admin', stage: '2-2' }));
+  app.get('/api/health', (c) => c.json({ status: 'ok', service: 'blog-admin', stage: '2-3' }));
 
   app.get('/', async (c) => {
     try { return c.html(await readFile(join(uiDirectory, 'index.html'), 'utf8')); }
