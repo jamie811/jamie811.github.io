@@ -22,7 +22,7 @@
 - [x] Cloudflare에 도메인 추가(Cloudflare에서 구입해 네임서버 변경이 필요 없음)
 - [ ] GitHub 계정 설정에서 Pages용 도메인 소유 확인(TXT 레코드 유지)
 - [x] 공개 저장소의 Pages 설정에 도메인을 **먼저** 입력한 뒤 DNS 레코드 추가
-- [ ] HTTPS 강제 사용 확인
+- [x] HTTPS 강제 사용 확인
 
 블로그용 DNS 레코드는 Cloudflare 프록시를 끈 'DNS only'로 시작한다. GitHub 인증서 발급과 충돌할 여지를 줄이기 위해서다. `admin` 주소는 Tunnel이 자동으로 만든다.
 
@@ -74,20 +74,20 @@
 - [x] 발행 권한 시험([검증 기록](STAGE_1_2_REPORT.md))
 - [x] 비공개 저장소 구조 변경: `media/`, `archive/` 제거, `templates/` 추가(`schedules/`는 4단계)
 - [x] 발행 workflow와 검사 도구 작성([검증 기록](STAGE_1_7_REPORT.md))
-- [ ] 실제 발행 확인과 첫 공개([개발 계획](DEVELOPMENT_PLAN.md))
+- [x] 실제 발행 확인과 첫 공개([개발 계획](DEVELOPMENT_PLAN.md))
 
 ## 첫 공개 전 최종 점검
 
-- [ ] 모든 메뉴와 링크가 개인 도메인에서 동작
+- [x] 모든 메뉴와 링크가 개인 도메인에서 동작
 - [ ] 카카오톡 등에서 공유 미리보기 표시
 - [ ] 초안과 비공개 정보 유출 검사 통과
-- [ ] `release.json`의 commit이 최신 발행과 일치
+- [x] `release.json`의 commit이 최신 발행과 일치
 - [ ] 회사 관련 내용의 공개 가능 여부 확인과 익명화
 - [ ] 개인정보 안내와 동의 처리를 마쳤다면 GA4 수집 켜기
 - [x] 샘플 콘텐츠(`sample-*`)와 manifest 기록 삭제. 자동 시험용으로만 `apps/web/test/fixtures/`에 남김
 - [x] 소개 페이지를 실제 내용으로 교체
 - [x] 사이트 전체 `noindex` 해제(데모는 유지)
-- [ ] `robots.txt`가 정한 크롤러 정책과 일치
+- [x] `robots.txt`가 정한 크롤러 정책과 일치
 - [ ] 글 1편 이상을 구조화 데이터 검사 도구로 확인
 - [ ] 구글 서치콘솔, 네이버 서치어드바이저, Bing 웹마스터 도구 등록
 - [ ] 서치콘솔의 생성형 AI 검색 노출 설정 확인
