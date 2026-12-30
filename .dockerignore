@@ -1,0 +1,8 @@
+# 이미지에 필요한 것만 보낸다.
+*
+!package.json
+!package-lock.json
+!.npmrc
+!apps/api/package.json
+!apps/api/src
+!packages/shared/package.json

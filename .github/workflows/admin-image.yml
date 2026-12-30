@@ -1,0 +1,92 @@
+name: 관리자 이미지
+on:
+  pull_request:
+    branches: [main]
+    paths: &paths
+      - apps/api/**
+      - deploy/**
+      - package-lock.json
+      - .dockerignore
+      - .github/workflows/admin-image.yml
+  push:
+    branches: [main]
+    paths: *paths
+permissions: {}
+concurrency:
+  group: admin-image-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  test:
+    name: 만들고 실행해 보기
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 스크립트 검사
+        run: shellcheck deploy/*.sh
+      - name: 이미지 만들기
+        run: docker build --file apps/api/Dockerfile --build-arg "REVISION=$GITHUB_SHA" --tag blog-admin:test .
+      - name: compose 설정 그대로 실행
+        working-directory: deploy
+        env:
+          API_IMAGE: blog-admin:test
+        run: |
+          docker compose up --detach --wait --wait-timeout 60
+          test "$(curl --fail --silent http://127.0.0.1:8787/healthz | jq -r .revision)" = "$GITHUB_SHA"
+          test "$(docker compose exec -T api node -p 'process.getuid()')" = 10001
+          if docker compose exec -T api node -e "fs.writeFileSync('/app/x','')" 2>/dev/null; then
+            echo '읽기 전용이 아닙니다'; exit 1
+          fi
+          docker compose down
+  publish:
+    name: GHCR에 올리기
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/blog-admin
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          push: true
+          platforms: linux/amd64
+          build-args: REVISION=${{ github.sha }}
+          tags: ${{ env.IMAGE }}:${{ github.sha }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+      - name: 배포 명령 안내
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          {
+            echo '서버의 관리자 폴더에서 실행합니다.'
+            echo '```'
+            echo "./deploy.sh $DIGEST"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

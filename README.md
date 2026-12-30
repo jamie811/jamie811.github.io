@@ -52,7 +52,7 @@
 - `apps/api/`: 관리자 서버 API
 - `packages/shared/`: 공통 스키마/타입
 - `packages/publisher/`: 콘텐츠 검증, 공개본 생성, 반영, 공개 확인
-- `deploy/`: 관리자 서버 배포 설정 (예정)
+- `deploy/`: 관리자 서버 점검·배포 설정
 - `.github/workflows/`: CI 및 GitHub Pages 테스트 배포
 - `docs/`: 기획/설계/개발 문서
 
