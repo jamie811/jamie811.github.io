@@ -27,5 +27,5 @@ COPY --from=build /app/apps/admin/dist/ /app/apps/admin/dist/
 COPY --from=build /app/apps/api/dist/ /app/apps/api/dist/
 RUN install -d -o node -g node -m 0700 /app/data
 USER node
-EXPOSE 3000
+EXPOSE 3001
 CMD ["node", "apps/api/dist/index.js"]

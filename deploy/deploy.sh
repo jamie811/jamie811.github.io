@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
-# Target this Compose project only; no remote login, credentials, DB migrations or system edits.
+# Target this Compose project only; no remote login, credential generation or system edits.
 set -euo pipefail
 umask 077
 DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 STATE="$DIR/.state"
 FILE="$STATE/images"
+AUTH_FILE="${ADMIN_AUTH_FILE:-$DIR/secrets/admin-auth.json}"
+[[ "$AUTH_FILE" = /* ]] || AUTH_FILE="$DIR/$AUTH_FILE"
 REPOSITORY="ghcr.io/jamie811/techlog-admin"
 die() { printf '%s\n' "$*" >&2; exit 1; }
 valid() { [[ "$1" =~ ^ghcr\.io/jamie811/techlog-admin@sha256:[0-9a-f]{64}$ ]]; }
-compose() { ADMIN_IMAGE="$1" docker compose --env-file /dev/null --project-name blog-admin -f "$DIR/compose.yml" "${@:2}"; }
+compose() { ADMIN_IMAGE="$1" ADMIN_AUTH_FILE="$AUTH_FILE" docker compose --env-file /dev/null --project-name blog-admin -f "$DIR/compose.yml" "${@:2}"; }
 # Never source state as shell code.
 read_state() {
   active=""; previous=""
@@ -40,6 +42,7 @@ assert_managed() {
 rollout() {
   local candidate="$1"
   valid "$candidate" || die "Use $REPOSITORY@sha256:<64 lowercase hex characters>"
+  [[ -f "$AUTH_FILE" && -s "$AUTH_FILE" && ! -L "$AUTH_FILE" ]] || die "Missing authentication configuration; existing service unchanged"
   assert_managed "$candidate"
   # Pulling a failing image must leave the existing service unchanged.
   docker pull "$candidate" || die "Image pull failed; existing service unchanged"

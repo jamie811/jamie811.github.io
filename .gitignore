@@ -35,3 +35,5 @@ npm-debug.log*
 # Administrator deployment state (never commit image state or local data)
 /deploy/.state/
 /deploy/data/
+/deploy/.ci-auth-*
+/deploy/.tunnel.env

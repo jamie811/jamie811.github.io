@@ -9,6 +9,13 @@
     "start": "node dist/index.js",
     "test": "node --test test/*.test.ts"
   },
-  "dependencies": {"@hono/node-server":"2.2.0","hono":"5.0.6"},
-  "devDependencies": {"@types/node":"24.19.5","typescript":"6.0.3"}
+  "dependencies": {
+    "@hono/node-server": "2.2.0",
+    "hono": "5.0.6",
+    "jose": "6.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "typescript": "6.0.3"
+  }
 }
