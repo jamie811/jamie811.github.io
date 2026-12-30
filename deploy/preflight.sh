@@ -9,6 +9,11 @@ df -h -- .
 echo '=== Docker ==='
 if command -v docker >/dev/null; then
   docker version --format 'Docker server: {{.Server.Version}}' || echo 'Docker daemon unavailable'
+  case "$(docker info --format '{{.DockerRootDir}}' 2>/dev/null)" in
+    /var/snap/*) echo 'Docker package: snap (no-new-privileges cannot be used)' ;;
+    '') echo 'Docker package: unknown (daemon not readable)' ;;
+    *) echo 'Docker package: not snap' ;;
+  esac
   docker compose version || echo 'Compose unavailable'
   docker ps --format '{{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}' || true
   docker network ls --format '{{.Name}}\t{{.Driver}}' || true

@@ -48,6 +48,9 @@ rollout() {
     printf 'Healthy: %s\n' "$candidate"
     return
   fi
+  # 실패한 컨테이너는 곧 바뀌거나 지워지므로 원인을 먼저 보여준다.
+  printf 'Container did not become healthy. Recent log:\n' >&2
+  compose "$candidate" logs --no-color --tail 20 api >&2 || true
   if [[ -n "$active" ]]; then
     printf 'New image failed; restoring previous active image.\n' >&2
     compose "$active" up -d --wait --wait-timeout 90 api || die "Restore failed; inspect the blog-admin service"

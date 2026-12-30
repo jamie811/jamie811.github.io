@@ -7,7 +7,9 @@ services:
     user: "1000:1000"
     read_only: true
     cap_drop: [ALL]
-    security_opt: [no-new-privileges:true]
+    # no-new-privileges는 쓰지 않는다. snap으로 설치한 Docker에서는 AppArmor가
+    # docker-default로 바꾸지 못해 어떤 프로그램도 시작되지 않는다. 대신 이미지에서
+    # setuid/setgid를 없애고 cap_drop으로 권한을 비워, 권한을 올릴 방법을 없앤다.
     cpus: 2.0
     mem_limit: 1g
     pids_limit: 128

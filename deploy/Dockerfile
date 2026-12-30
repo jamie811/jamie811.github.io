@@ -25,7 +25,9 @@ LABEL org.opencontainers.image.source="https://github.com/jamie811/jamie811.gith
 COPY --from=runtime-deps /app/ /app/
 COPY --from=build /app/apps/admin/dist/ /app/apps/admin/dist/
 COPY --from=build /app/apps/api/dist/ /app/apps/api/dist/
-RUN install -d -o node -g node -m 0700 /app/data
+# setuid/setgid 프로그램을 없앤다. compose.yml의 설명 참고.
+RUN find / -xdev -type f -perm /6000 -exec chmod a-s {} + \
+  && install -d -o node -g node -m 0700 /app/data
 USER node
 EXPOSE 3000
 CMD ["node", "apps/api/dist/index.js"]

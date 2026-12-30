@@ -32,6 +32,8 @@ elif cmd == "up":
     state["image"] = image
     p.write_text(json.dumps(state))
     sys.exit(int(image == os.getenv("FAIL_UP")))
+elif cmd == "logs":
+    print("fake container log")
 elif cmd == "rm":
     p.write_text("{}")
 else:
@@ -84,7 +86,8 @@ class DeploymentTests(unittest.TestCase):
         self.assertEqual(self.images.read_text().splitlines(), [A, ""])
 
     def test_failed_first_deploy(self):
-        self.run_deploy("deploy", A, fail=True, FAIL_UP=A)
+        result = self.run_deploy("deploy", A, fail=True, FAIL_UP=A)
+        self.assertIn("fake container log", result.stderr)
         self.assertEqual(json.loads(self.state.read_text()), {})
         self.assertFalse(self.images.exists())
 
