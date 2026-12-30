@@ -5,10 +5,10 @@
       "type": "page",
       "id": "about",
       "state": "live",
-      "sourceRevision": "0000000000000000000000000000000000000000",
-      "contentHash": "4a7d094e30f613c3ae452c1593a78dfbee76ee2fde838a6335e67f8708bd4810",
+      "sourceRevision": "88c121814b1ad8c7bc74f0133f6e649633be092f",
+      "contentHash": "a92d4ff8bacb95c1994d180ed6b62c45280af7804737012dd9f21ea4dd4317bf",
       "firstPublishedAt": "2026-12-29T00:00:00Z",
-      "lastPublishedAt": "2026-12-29T00:00:00Z"
+      "lastPublishedAt": "2026-12-30T06:51:26Z"
     },
     {
       "type": "taxonomy",
