@@ -1,4 +1,4 @@
-name: Deploy test site to GitHub Pages
+name: Deploy site to GitHub Pages
 on:
   push:
     branches: [main]
@@ -56,7 +56,7 @@ jobs:
       - name: Deploy verified artifact
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
-      - name: Verify live test site
+      - name: Verify live site
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
           EXPECTED_COMMIT: ${{ github.sha }}
@@ -68,7 +68,7 @@ jobs:
               node -e 'const data=JSON.parse(require("node:fs").readFileSync("release.json","utf8")); if(data.schemaVersion!==1||data.commit!==process.env.EXPECTED_COMMIT)process.exit(1)' &&
               curl --silent --show-error --fail --max-time 15 "${PAGE_URL%/}/" -o index.html &&
               [ "$(grep -q 'noindex, nofollow' index.html && echo true || echo false)" = "$EXPECTED_NOINDEX" ]; then
-              echo "Verified live test site for $EXPECTED_COMMIT"
+              echo "Verified live site for $EXPECTED_COMMIT"
               exit 0
             fi
             sleep 10
