@@ -439,7 +439,11 @@ sequenceDiagram
 | `oauth_states` | state_hash, verifier, expires_at |
 | `audit_events` | id, actor_id, action, target, revision, result, created_at |
 
-`jobs`는 GitHub Actions 상태의 조회용 사본이다. 서로 다르면 GitHub, 공개 manifest, `release.json`을 기준으로 고친다. 예약은 비공개 Git이 기준이므로 테이블을 두지 않는다.
+`jobs`는 GitHub Actions 상태의 조회용 사본이다. 서로 다르면 GitHub, 공개 manifest, `release.json`을 기준으로 고친다. 예약은 비공개 Git이 기준이므로 테이블을 두지 않는다. 2-7 분류 묶음은 기존 jobs 테이블의 별도 kind(taxonomy-publication)에 저장한다. 2-6 이미지로 롤백하면 이전 이미지의 게시글 작업 조회에 섞이지 않고, 2-7 복구 후 재조회한다. 발행 진행 중 롤백은 피한다.
+
+분류 변경은 하나의 비공개 Git head를 읽어 영향받는 글/프로젝트를 미리 표시하고, 승인된 미리보기 해시와 최신 head가 일치해야 적용한다. 사용 중 삭제/병합은 대체 ID를 요구하며, 태그 중복은 제거한다. 관련 미저장/충돌 편집본이나 다른 발행 작업이 있으면 차단한다. 분류 파일과 영향받는 원본을 Git 단일 조건부 커밋으로 반영하고 발행 의도(published) 원본만 기존 publish.yml의 대상에 함께 넣는다. 공개 내용 전체를 승인해야 하며, draft/archived 원본은 변경하되 발행하지 않는다.
+
+대시보드는 배포 release와 manifest, Git/SQLite 편집 상태를 구분하여 집계한다. 로컬 백업 상태는 기존 암호화 백업 디렉터리를 읽기 전용 마운트하여 상태 JSON만 읽고 키는 마운트하지 않는다. 외부 백업 여부나 자동 실행을 이 값으로 판단하지 않는다.
 
 ### 저장 위치 기준
 
@@ -475,7 +479,8 @@ Git 저장 실패: 커밋이 확인되기 전에는 저장 완료로 표시하�
 | `GET /api/content/:type/:id/history` | 이력 [4단계] |
 | `POST /api/content/:type/:id/restore` | 특정 revision을 초안으로 복원 [4단계] |
 | `POST /api/uploads`, `DELETE /api/uploads/:id` | 이미지 |
-| `GET /api/taxonomy`, `POST /api/taxonomy/changes` | 분류 조회, 변경 미리보기·적용 |
+| `GET /api/dashboard` | 콘텐츠·실제 배포·작업·최근 활동·로컬 백업 요약 |
+| `GET /api/taxonomy`, `POST /api/taxonomy/changes/preview`, `POST /api/taxonomy/changes` | 분류 조회, 변경 미리보기·확인 후 적용 및 발행 |
 | `POST /api/publications` | 즉시 발행·비공개 전환. 모든 콘텐츠 유형 공통 |
 | `GET·POST /api/schedules`, `DELETE /api/schedules/:id` | 예약 조회·등록·취소. 비공개 Git에 반영 [4단계] |
 | `GET /api/jobs`, `GET /api/jobs/:id` | 작업 상태 |

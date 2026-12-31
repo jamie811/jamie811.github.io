@@ -1,7 +1,8 @@
 import { createInstallation, privateRepository, readInstallationConfig } from './github-installation.ts';
 import { ContentError, isRecord } from './content-model.ts';
 import type { PublicationAction } from './content-git.ts';
-export type PublishTarget={type:'post'|'project'|'page';id:string;action:PublicationAction;sourceBlob:string;slug?:string;previousSlugs?:string[];withdrawPathKnown?:boolean};
+import type { TaxonomyMember } from './taxonomy-model.ts';
+export type PublishTarget={type:'post'|'project'|'page'|'taxonomy';id:string;action:PublicationAction;sourceBlob:string;members?:TaxonomyMember[];slug?:string;previousSlugs?:string[];withdrawPathKnown?:boolean};
 export type Run={id:string;status:string;conclusion:string|null};
 export type RunJob={name:string;status:string;conclusion:string|null;steps:{name:string;conclusion:string|null}[]};
 export type DispatchResult='accepted'|'uncertain'|'rejected';
@@ -18,7 +19,8 @@ const unavailable=()=>new ContentError('ACTIONS_UNAVAILABLE','콘텐츠 GitHub A
 const runId=(value:unknown)=>typeof value==='number'&&Number.isSafeInteger(value)&&value>0?String(value):null;
 const validRunId=(id:string)=>/^[1-9][0-9]{0,15}$/.test(id);
 const text=(v:unknown)=>typeof v==='string'?v:'';
-export const titleFor=(target:PublishTarget,id:string)=>(target.action==='publish'?'발행':'비공개 전환')+': '+target.type+'/'+target.id+' '+id;
+export const targetText=(target:PublishTarget)=>[target.type+'/'+target.id,...(target.members??[]).map(m=>m.type+'/'+m.id)].join(', ');
+export const titleFor=(target:PublishTarget,id:string)=>(target.action==='publish'?'발행':'비공개 전환')+': '+targetText(target)+' '+id;
 function readRun(raw:unknown,target:PublishTarget,id:string):Run|null{
   if(!isRecord(raw)||!runId(raw.id)||raw.display_title!==titleFor(target,id)||raw.head_branch!=='main'||raw.event!=='workflow_dispatch'||typeof raw.path!=='string'||!/^\.github\/workflows\/publish\.yml(?:@refs\/heads\/main)?$/.test(raw.path)||typeof raw.status!=='string')return null;
   return {id:runId(raw.id)!,status:raw.status,conclusion:typeof raw.conclusion==='string'?raw.conclusion:null};
@@ -57,7 +59,7 @@ export function createPublicationActions(config:{appId:string;installationId:str
     },
     async dispatch(target,revision,id){
       try{
-        const res=await response(workflow+'/dispatches',await token(),'POST',{ref:'main',inputs:{targets:target.type+'/'+target.id,action:target.action,check_only:false,revision,job_id:id}});
+        const res=await response(workflow+'/dispatches',await token(),'POST',{ref:'main',inputs:{targets:targetText(target),action:target.action,check_only:false,revision,job_id:id}});
         if(res.ok)return 'accepted';
         if([400,401,403,404,422].includes(res.status))return 'rejected';
         return 'uncertain';

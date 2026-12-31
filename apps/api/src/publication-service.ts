@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { ContentError, isRecord, parseSource, validId, schemaFields } from './content-model.ts';
 import type { ContentType } from './content-model.ts';
+import type { TaxonomyKind } from './taxonomy-model.ts';
+import { targetText } from './publication-actions.ts';
 import type { PublicationAction } from './content-git.ts';
 import type { PublicationActions, PublishTarget, Run, RunJob } from './publication-actions.ts';
 import type { PublicObserver } from './public-status.ts';
@@ -13,7 +15,7 @@ export type PublicationJob={id:string;target:PublishTarget;revision:string;statu
 const sha=(s:unknown):s is string=>typeof s==='string'&&/^[a-f0-9]{40}$/.test(s);
 const uuid=(s:unknown):s is string=>typeof s==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(s);
 const mapped={posts:'post',projects:'project',pages:'page'} as const;
-const folders={post:'posts',project:'projects',page:'pages'} as const;
+const folders={post:'posts',project:'projects',page:'pages',taxonomy:'taxonomy'} as const;
 const waiting=5*60_000;
 const maxAttempts=3;
 const active=(s:Status)=>s==='queued'||s==='running';
@@ -23,9 +25,11 @@ function job(row:Row):PublicationJob{
   const targets:unknown=JSON.parse(row.targets_json);
   if(!Array.isArray(targets)||targets.length!==1||!isRecord(targets[0]))throw Error('Invalid job');
   const t=targets[0];
-  if(!['post','project','page'].includes(String(t.type))||!['publish','unpublish'].includes(String(t.action))||!sha(t.sourceBlob)||!sha(row.revision)||!uuid(row.id))throw Error('Invalid job');
+  if(!['post','project','page','taxonomy'].includes(String(t.type))||!['publish','unpublish'].includes(String(t.action))||!sha(t.sourceBlob)||!sha(row.revision)||!uuid(row.id))throw Error('Invalid job');
   const target=t as PublishTarget;
-  if(!validId(folders[target.type],target.id)||target.id.length>80||(target.type==='page'&&target.action==='unpublish'))throw Error('Invalid target');
+  if(target.type==='taxonomy'){
+    if(!['categories','tags'].includes(target.id)||target.action!=='publish'||!Array.isArray(target.members)||target.members.length>19||new Set(target.members.map(m=>m.type+'/'+m.id)).size!==target.members.length||target.members.some(m=>!isRecord(m)||!['post','project'].includes(m.type)||!validId(m.type==='post'?'posts':'projects',m.id)||!sha(m.sourceBlob))||targetText(target).length>180)throw Error('Invalid taxonomy target');
+  }else if(!validId(folders[target.type],target.id)||target.id.length>80||(target.type==='page'&&target.action==='unpublish')||target.members!==undefined)throw Error('Invalid target');
   return {id:row.id,target,revision:row.revision,status:row.status,stage:row.stage,attempts:row.attempts,runId:row.run_id,publicCommit:row.public_commit,errorCode:row.error_code,createdAt:row.created_at,updatedAt:row.updated_at};
 }
 function phase(jobs:RunJob[]){
@@ -43,28 +47,48 @@ export class PublicationService{
   constructor(content:ContentService,actions:PublicationActions|undefined,observe:PublicObserver,now=Date.now){this.content=content;this.db=content.db;this.actions=actions;this.observe=observe;this.now=now;}
   get(id:string){
     if(!uuid(id))throw new ContentError('NOT_FOUND','작업이 없습니다.',404);
-    const r=this.db.prepare("SELECT * FROM jobs WHERE id=? AND kind='publication'").get(id);if(!r)throw new ContentError('NOT_FOUND','작업이 없습니다.',404);
+    const r=this.db.prepare("SELECT * FROM jobs WHERE id=? AND kind IN ('publication','taxonomy-publication')").get(id);if(!r)throw new ContentError('NOT_FOUND','작업이 없습니다.',404);
     return job(r as Row);
   }
   list(type?:ContentType,id?:string){
     // Include active jobs even if an old job is outside the recent history.
     const order=" ORDER BY CASE WHEN status IN ('queued','running') THEN 0 ELSE 1 END, created_at DESC LIMIT 100";
-    const base="SELECT * FROM jobs WHERE kind='publication'";
+    const base="SELECT * FROM jobs WHERE kind IN ('publication','taxonomy-publication')";
     const rows=(type&&id?this.db.prepare(base+" AND json_extract(targets_json,'$[0].type')=? AND json_extract(targets_json,'$[0].id')=?"+order).all(mapped[type],id):this.db.prepare(base+order).all()) as Row[];
     return rows.map(job);
   }
-  private activeJobs(){return (this.db.prepare("SELECT * FROM jobs WHERE kind='publication' AND status IN ('queued','running') ORDER BY created_at").all() as Row[]).map(job);}
-  private guard(type:ContentType,id:string){
+  private activeJobs(){return (this.db.prepare("SELECT * FROM jobs WHERE kind IN ('publication','taxonomy-publication') AND status IN ('queued','running') ORDER BY created_at").all() as Row[]).map(job);}
+  hasActive(){return this.creating.size>0||this.activeJobs().length>0;}
+  private guard(type:ContentType|'taxonomy',id:string){
     const key=type+'/'+id;
     const jobs=this.activeJobs();
-    if(this.creating.has(key)||jobs.some(j=>j.target.type===mapped[type]&&j.target.id===id))throw busy();
+    if(this.content.taxonomyBusy||this.creating.has(key)||[...this.creating].some(k=>k.startsWith('taxonomy/'))||jobs.some(j=>j.target.type==='taxonomy'||type==='taxonomy'||(j.target.type===mapped[type]&&j.target.id===id))||(type==='taxonomy'&&this.creating.size>0))throw busy();
     if(jobs.length+this.creating.size>=10)throw new ContentError('PUBLICATION_LIMIT','대기 중인 작업이 너무 많습니다.',409);
     this.creating.add(key);return key;
   }
   private insert(target:PublishTarget,revision:string){
     const now=this.now(),id=randomUUID();
-    this.db.prepare("INSERT INTO jobs(id,kind,targets_json,revision,status,stage,attempts,created_at,updated_at) VALUES (?,'publication',?,?,'queued','ready',0,?,?)").run(id,JSON.stringify([target]),revision,now,now);
+    this.db.prepare("INSERT INTO jobs(id,kind,targets_json,revision,status,stage,attempts,created_at,updated_at) VALUES (?,?,?,?,'queued','ready',0,?,?)").run(id,target.type==='taxonomy'?'taxonomy-publication':'publication',JSON.stringify([target]),revision,now,now);
     return this.get(id);
+  }
+  async checkTaxonomy(){
+    if(!this.actions)throw missing();
+    if(this.hasActive())throw busy();
+    await this.actions.check();
+    if(this.hasActive())throw busy();
+  }
+  queueTaxonomy(target:PublishTarget,revision:string){return this.insert(target,revision);}
+  private audit(actor:string,action:string,target:PublishTarget,result:string,revision:string){
+    if(target.type==='taxonomy')this.db.prepare('INSERT INTO audit_events(actor_id,action,target,revision,result,created_at) VALUES (?,?,?,?,?,?)').run(actor,action,'taxonomy/'+target.id,revision,result,this.now());
+    else this.content.audit(actor,action,folders[target.type],target.id,result,revision);
+  }
+  private async exactPublic(job:PublicationJob){
+    const actual=await this.observe(job.target);
+    if(job.target.type==='taxonomy'&&job.target.members?.length){
+      const members=await Promise.all(job.target.members.map(m=>this.observe(m)));
+      if(members.some(m=>m.state!=='live'||m.sourceRevision!==job.revision||m.releaseCommit!==actual.releaseCommit))return {...actual,state:'unknown' as const};
+    }
+    return actual;
   }
   async start(type:ContentType,id:string,input:unknown,actor:string){
     if(!this.actions)throw missing();
@@ -104,7 +128,7 @@ export class PublicationService{
     if(run.status!=='completed'){this.update(j.id,status,status==='queued'?'workflow-queued':phase(jobs),null,run.id);return;}
     if(run.conclusion==='success'&&confirmation?.status==='completed'&&confirmation.conclusion==='success'){
       // The trusted private workflow's confirm job checks release.json, ancestry and HTTP pages.
-      const actual=await this.observe(j.target);
+      const actual=await this.exactPublic(j);
       const commit=actual.sourceRevision===j.revision&&actual.state===(j.target.action==='publish'?'live':'not-live')?actual.releaseCommit:undefined;
       this.update(j.id,'succeeded','verified',null,run.id,commit);
       return;
@@ -152,7 +176,7 @@ export class PublicationService{
     const j=this.get(id);
     const changed=this.db.prepare("UPDATE jobs SET status='cancelled',stage='cancelled',error_code='LOCAL_CANCELLED',updated_at=? WHERE id=? AND status='queued' AND stage='ready' AND attempts=0").run(this.now(),id);
     if(changed.changes!==1)throw new ContentError('CANNOT_CANCEL','아직 호출하지 않은 작업만 취소할 수 있습니다. 실행 중인 발행을 중단하지 않습니다.',409);
-    this.content.audit(actor,'publication-cancel',folders[j.target.type],j.target.id,'cancelled',j.revision);
+    this.audit(actor,'publication-cancel',j.target,'cancelled',j.revision);
     return this.get(id);
   }
   async retry(id:string,input:unknown,actor:string){
@@ -163,9 +187,14 @@ export class PublicationService{
     const key=this.guard(type,target.id);
     try{
       await this.actions.check();
-      const remote=await this.content.git.get(type,target.id);
-      const expected=target.action==='publish'?'published':'archived';
-      if(!remote||remote.revision!==target.sourceBlob||parseSource(type,target.id,remote.source).frontmatter.status!==expected)throw new ContentError('SOURCE_CHANGED','원본이 바뀌었습니다. 최신 원본을 확인하고 새 발행을 요청하세요.',409);
+      if(target.type==='taxonomy'){
+        const snapshot=await this.content.git.taxonomySnapshot?.();
+        if(!snapshot||snapshot.head!==previous.revision||snapshot.revisions[target.id as TaxonomyKind]!==target.sourceBlob||(target.members??[]).some(m=>!snapshot.entries.some(e=>e.type===folders[m.type]&&e.id===m.id&&e.revision===m.sourceBlob)))throw new ContentError('SOURCE_CHANGED','분류 또는 관련 원본이 바뀌었습니다. 새 미리보기를 확인하세요.',409);
+      }else{
+        const contentType=folders[target.type],remote=await this.content.git.get(contentType,target.id);
+        const expected=target.action==='publish'?'published':'archived';
+        if(!remote||remote.revision!==target.sourceBlob||parseSource(contentType,target.id,remote.source).frontmatter.status!==expected)throw new ContentError('SOURCE_CHANGED','원본이 바뀌었습니다. 최신 원본을 확인하고 새 발행을 요청하세요.',409);
+      }
       if(previous.errorCode==='DISPATCH_UNCERTAIN'||previous.errorCode==='DISPATCH_REJECTED'){
         const existing=await this.actions.find(target,id,previous.createdAt);
         if(existing){await this.track(previous,existing);return this.get(id);}
@@ -179,18 +208,18 @@ export class PublicationService{
         if(actual.status!=='completed'||actual.conclusion==='success'){await this.track(previous,actual);return this.get(id);}
       }
       const next=this.insert(target,previous.revision);
-      this.content.audit(actor,'publication-retry',type,target.id,'queued',next.revision);
+      this.audit(actor,'publication-retry',target,'queued',next.revision);
       return next;
     }finally{this.creating.delete(key);}
   }
   async recheck(id:string,actor:string){
     const j=this.get(id);
     if(j.status!=='failed'||j.errorCode!=='PUBLIC_CONFIRM_NEEDED')throw new ContentError('INVALID_REQUEST','공개 확인 대기 작업이 아닙니다.',409);
-    const verified=await this.observe(j.target);
+    const verified=await this.exactPublic(j);
     // On a manual Pages-only retry require the exact recorded source revision, never just a 200.
     if((j.target.action==='publish'||j.target.withdrawPathKnown===true)&&verified.sourceRevision===j.revision&&verified.releaseCommit&&verified.state===(j.target.action==='publish'?'live':'not-live')){
       this.update(id,'succeeded','verified',null,undefined,verified.releaseCommit);
-      this.content.audit(actor,'publication-recheck',folders[j.target.type],j.target.id,'ok',j.revision);
+      this.audit(actor,'publication-recheck',j.target,'ok',j.revision);
     }
     return {job:this.get(id),publicState:verified};
   }

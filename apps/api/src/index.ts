@@ -34,7 +34,7 @@ const server = serve({ fetch: app.fetch, hostname, port: 3001 });
 const health = createServer((req, res) => {
   if (req.method !== 'GET' || req.url !== '/api/health') { res.writeHead(404).end(); return; }
   res.writeHead(200, {'Content-Type':'application/json','Cache-Control':'no-store'});
-  res.end(JSON.stringify({status:'ok', service:'blog-admin', stage:'2-6'}));
+  res.end(JSON.stringify({status:'ok', service:'blog-admin', stage:'2-7'}));
 });
 health.listen(3000, '127.0.0.1');
 let stopping = false;
