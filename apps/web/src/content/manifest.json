@@ -72,10 +72,10 @@
       "id": "20261231-publish-test",
       "state": "live",
       "slug": "20261231-publish-test",
-      "sourceRevision": "d568af8d51b06519ad68185203b100249d8b43fb",
-      "contentHash": "6bf8e309b1f747f6eb70b69c03c9e054487f8238f53f6c105824ec0ba9a691c5",
+      "sourceRevision": "f9975530246cebff794d1fe1a85ac1b94e72f447",
+      "contentHash": "a8139ce4754d4cf8168700d1e710aa5a3984cbf2763ba60c24dc6e29b4a0b5d7",
       "firstPublishedAt": "2026-12-31T14:40:05Z",
-      "lastPublishedAt": "2026-12-31T14:40:05Z"
+      "lastPublishedAt": "2026-12-31T14:45:07Z"
     }
   ]
 }
