@@ -79,3 +79,11 @@
 @media(max-width:520px){.media-list li{flex-direction:column;}.media-list img{width:100%;height:140px;}}
 
 .preview-extra{margin-top:3rem;border-top:1px solid var(--line);padding-top:2rem;}.preview-extra h2{font-size:1.125rem;font-weight:700;}.preview-extra dl>div{display:grid;grid-template-columns:auto 1fr;gap:12px;}.preview-extra ol,.preview-summary ol{margin-top:10px;padding-left:1.5rem;list-style:decimal;}.preview-extra dt{color:var(--sub);}
+
+.publication-panel{border:1px solid;border-radius:.6rem;padding:1rem;margin:1rem 0;display:flex;flex-direction:column;gap:.65rem;min-width:0}
+.publication-heading{justify-content:space-between;align-items:center}
+.publication-panel h2{font-size:1.15rem;font-weight:700;margin:0}
+.publication-state{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center}
+.publication-jobs{list-style:none;margin:0;padding:0;display:grid;gap:.5rem}
+.publication-jobs li{display:flex;gap:.65rem;justify-content:space-between;align-items:center;border-top:1px solid;padding-top:.65rem;flex-wrap:wrap;overflow-wrap:anywhere}
+.publication-jobs p{margin:.2rem 0}

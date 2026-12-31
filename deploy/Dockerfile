@@ -26,6 +26,7 @@ ENV NODE_ENV=production ADMIN_BIND=0.0.0.0
 LABEL org.opencontainers.image.source="https://github.com/jamie811/jamie811.github.io"
 COPY --from=runtime-deps /app/ /app/
 COPY --from=build /app/apps/admin/dist/ /app/apps/admin/dist/
+COPY --from=build /app/apps/web/site.config.mjs /app/apps/web/site.config.mjs
 COPY --from=build /app/packages/shared/src/ /app/packages/shared/src/
 COPY --from=build /app/apps/api/dist/ /app/apps/api/dist/
 RUN install -d -o node -g node -m 0700 /app/data
