@@ -9,7 +9,7 @@ GitHub 개인 계정 Settings → Developer settings → GitHub Apps → New Git
 - Repository permissions: Contents Read and write, Metadata Read-only(자동). Actions 및 Workflows는 부여하지 않는다.
 - Organization permissions / Account permissions: 없음.
 - Install app: Only on this account, Only select repositories, 비공개 콘텐츠 저장소 하나만 선택.
-- App ID, Installation ID(설치 설정 URL의 숫자), Private key(Generate a private key)를 운영자가 안전한 로컬 위치에 보관한다. 키를 채팅 또는 Git에 올리지 않는다.
+- App ID는 앱 General에서, Installation ID는 [개인 계정 설치 관리 화면](https://github.com/settings/installations)의 해당 App Configure URL 끝 숫자로 확인한다. Private key는 2026-10-13 이후 UI의 Credentials → Key pairs → New key에서 발급한다([키 관리 공식 문서](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/managing-private-keys-for-github-apps)). 운영자가 안전한 로컬 위치에 보관하며 키를 채팅 또는 Git에 올리지 않는다.
 
 [GitHub App 설치 토큰 공식 문서](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/authenticating-as-a-github-app-installation), [조건부 커밋](https://docs.github.com/en/graphql/reference/commits).
 
