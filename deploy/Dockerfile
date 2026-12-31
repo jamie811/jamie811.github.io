@@ -12,7 +12,9 @@ FROM base AS build
 RUN npm ci --workspace @blog/admin --workspace @blog/api --include-workspace-root=false --no-audit --no-fund
 COPY tsconfig.packages.json ./
 COPY apps/admin/ apps/admin/
+COPY apps/web/site.config.mjs apps/web/site.config.mjs
 COPY apps/api/ apps/api/
+COPY packages/shared/src/ packages/shared/src/
 RUN npm run build:admin
 
 FROM base AS runtime-deps
@@ -24,6 +26,7 @@ ENV NODE_ENV=production ADMIN_BIND=0.0.0.0
 LABEL org.opencontainers.image.source="https://github.com/jamie811/jamie811.github.io"
 COPY --from=runtime-deps /app/ /app/
 COPY --from=build /app/apps/admin/dist/ /app/apps/admin/dist/
+COPY --from=build /app/packages/shared/src/ /app/packages/shared/src/
 COPY --from=build /app/apps/api/dist/ /app/apps/api/dist/
 RUN install -d -o node -g node -m 0700 /app/data
 USER node

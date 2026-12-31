@@ -42,3 +42,5 @@ npm-debug.log*
 /deploy/.backup.env
 *.backup.key
 /deploy/.ci-backup-*
+
+/deploy/.ci-content-git-*

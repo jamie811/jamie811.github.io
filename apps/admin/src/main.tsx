@@ -1,6 +1,7 @@
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
+import { ContentWorkspace } from './content-editor';
 
 type Session =
   | { status: 'loading' | 'signed-out' | 'unavailable' }
@@ -49,6 +50,7 @@ function App() {
     } finally { setBusy(false); }
   }
 
+  if (session.status === 'signed-in') return <ContentWorkspace csrf={session.csrfToken} onLogout={()=>{void logout();}} busyLogout={busy}/>;
   return (
     <main className="mx-auto max-w-xl px-5 py-16 sm:px-8 sm:py-24">
       <header className="border-b pb-6">
@@ -61,13 +63,6 @@ function App() {
           <h2 id="session-title" className="text-xl font-semibold">GitHub 로그인</h2>
           <p className="mt-3 text-sub">허용된 GitHub 계정으로 관리자 인증을 완료하세요.</p>
           <a className="action mt-6 inline-flex items-center justify-center rounded-md px-5 py-3 font-semibold" href="/auth/login">GitHub로 로그인</a>
-        </>}
-        {session.status === 'signed-in' && <>
-          <h2 id="session-title" className="text-xl font-semibold">로그인 완료</h2>
-          <p className="mt-3 text-sub">관리자 인증이 완료되었습니다.</p>
-          <button className="action-secondary mt-6 rounded-md border px-4 py-3 font-semibold" type="button" disabled={busy} onClick={() => { void logout(); }}>
-            {busy ? '로그아웃 중…' : '로그아웃'}
-          </button>
         </>}
         {session.status === 'unavailable' && <>
           <h2 id="session-title" className="text-xl font-semibold">연결 오류</h2>

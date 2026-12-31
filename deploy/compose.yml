@@ -27,6 +27,12 @@ services:
         read_only: true
         bind:
           create_host_path: false
+      - type: bind
+        source: ${ADMIN_CONTENT_GIT_DIR:-./secrets/content-git}
+        target: /run/content-git
+        read_only: true
+        bind:
+          create_host_path: false
     tmpfs:
       - /tmp:rw,noexec,nosuid,nodev,uid=1000,gid=1000,mode=0700,size=96m
     healthcheck:
