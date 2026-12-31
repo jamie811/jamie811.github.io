@@ -70,12 +70,9 @@
     {
       "type": "post",
       "id": "20261231-publish-test",
-      "state": "live",
-      "slug": "20261231-publish-test",
-      "sourceRevision": "f9975530246cebff794d1fe1a85ac1b94e72f447",
-      "contentHash": "a8139ce4754d4cf8168700d1e710aa5a3984cbf2763ba60c24dc6e29b4a0b5d7",
-      "firstPublishedAt": "2026-12-31T14:40:05Z",
-      "lastPublishedAt": "2026-12-31T14:45:07Z"
+      "state": "withdrawn",
+      "sourceRevision": "4809dc46f5edb7f4c0f37ca1ac5fa60780f6ad5c",
+      "firstPublishedAt": "2026-12-31T14:40:05Z"
     }
   ]
 }
