@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { MediaPanel } from './media-panel';
+import { PublicationPanel, PublicationJobs } from './publication-panel';
+import type { PublishAction } from './publication-panel';
 import { ContentPreview } from './content-preview';
 import type { ChangeEvent } from 'react';
 
@@ -97,6 +99,19 @@ function Editor({initial,csrf,onClose,onLogout,busyLogout}:{initial:Detail;csrf:
       persisted.current=result.entry;current.current={body:result.entry.body,frontmatter:result.entry.frontmatter};setSaved(result.entry);setDraft(current.current);setGitSaved(!result.dirty);setStatus(result.dirty?'임시저장됨':'원본 저장됨');setError(null);
     }catch(e){applyError(e);}finally{setWorking(false);workingRef.current=false;}
   }
+  async function requestPublication(action:PublishAction):Promise<boolean>{
+    if(workingRef.current||advancedRef.current||blocked.current||!gitSaved||pending)return false;
+    workingRef.current=true;setWorking(true);
+    try{
+      if(!await flush())return false;
+      const e=persisted.current;
+      setStatus('발행용 Git 버전 확인 중…');
+      const result=await api<{entry:Entry}>('/api/publication/request/'+e.type+'/'+encodeURIComponent(e.id),csrf,'POST',{version:e.version,baseRevision:e.baseRevision,action,confirmed:true});
+      persisted.current=result.entry;current.current={body:result.entry.body,frontmatter:result.entry.frontmatter};setSaved(result.entry);setDraft(current.current);
+      setGitSaved(true);setStatus('원본 저장됨 · 발행 작업 확인');setError(null);return true;
+    }catch(e){applyError(e);setStatus('발행 요청 확인 필요');return false;}
+    finally{setWorking(false);workingRef.current=false;}
+  }
   async function rebase(){
     if(!error||error.code!=='GIT_CONFLICT'||workingRef.current||advancedRef.current)return;
     if(!window.confirm('최신 Git 원본과 편집본을 비교했나요? 현재 편집 내용을 유지한 채 최신 원본 기준으로 변경합니다. Git 저장은 다시 직접 실행해야 합니다.'))return;
@@ -134,6 +149,7 @@ function Editor({initial,csrf,onClose,onLogout,busyLogout}:{initial:Detail;csrf:
       {error.code==='DRAFT_CONFLICT'&&<><p>다른 탭의 편집 내용을 확인하세요. 현재 입력은 그대로 유지됩니다.</p><pre>{str(errorDetails.body)}</pre><button className="action-secondary" onClick={reloadDraft}>다른 탭 편집본 불러오기</button></>}
       {error.code==='GIT_CONFLICT'&&<><p>최신 Git 원본과 현재 편집본을 비교한 뒤 필요한 내용을 직접 반영하세요.</p><pre>{error.details===null?'원본이 삭제되었습니다.':str(errorDetails.body)}</pre><details><summary>원본 메타데이터</summary><pre>{JSON.stringify(errorDetails.frontmatter??{},null,2)}</pre></details><button className="action-secondary" disabled={working} onClick={()=>{void rebase();}}>비교 확인 · 최신 원본 기준으로 변경</button></>}
     </section>}
+    <PublicationPanel type={saved.type} id={saved.id} version={saved.version} csrf={csrf} disabled={working||blocked.current||advanced!==null||!gitSaved||pending||!saved.baseRevision||!!error} request={requestPublication}/>
     {preview&&<ContentPreview target={initial.entry} body={draft.body} fields={f} csrf={csrf}/>}
     <div className="editor-layout"><section className="editor-main" aria-label="본문 편집">
       <label className="title-field">제목<input value={str(f.title)} onChange={e=>field('title',e.target.value)} maxLength={120} disabled={working} placeholder="글 제목"/></label>
@@ -176,6 +192,7 @@ export function ContentWorkspace({csrf,onLogout,busyLogout}:{csrf:string;onLogou
   const visible=items.filter(e=>(!query||str(e.frontmatter.title).toLowerCase().includes(query.toLowerCase())||e.id.includes(query.toLowerCase()))&&(!filter||e.frontmatter.status===filter)&&(!category||e.frontmatter.categoryId===category)&&(!tag||Array.isArray(e.frontmatter.tagIds)&&e.frontmatter.tagIds.includes(tag))).sort((a,b)=>sort==='title'?str(a.frontmatter.title).localeCompare(str(b.frontmatter.title),'ko'):(b.updatedAt||Date.parse(str(b.frontmatter.updatedAt)||str(b.frontmatter.createdAt))||0)-(a.updatedAt||Date.parse(str(a.frontmatter.updatedAt)||str(a.frontmatter.createdAt))||0));
   if(detail)return <Editor key={detail.entry.type+'/'+detail.entry.id} initial={detail} csrf={csrf} onClose={()=>{setDetail(null);void load(kind);}} onLogout={onLogout} busyLogout={busyLogout}/>;
   return <main className="workspace"><header className="workspace-header"><div><p className="eyebrow">해 뜰 때까지 / 관리자</p><h1>콘텐츠</h1><p className="meta">{gitStatus==='connected'?'비공개 Git 연결됨':gitStatus==='unavailable'?'Git 원본 연결 오류 · 로컬 편집본 표시':'Git 연결 미설정 · 로컬 편집본 표시'}</p></div><div className="controls"><button className="action-secondary" disabled={busyLogout} onClick={onLogout}>로그아웃</button></div></header>
+    <PublicationJobs csrf={csrf}/>
     <nav className="tabs" aria-label="콘텐츠 유형">{(Object.keys(kinds) as Kind[]).map(type=><button key={type} aria-current={kind===type?'page':undefined} type="button" disabled={loading} onClick={()=>{setKind(type);setCategory('');setTag('');setCreating(false);}}>{kinds[type]}</button>)}</nav>
     <div className="filters"><label>제목 검색<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="제목 또는 ID"/></label><label>상태<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="">전체</option><option value="draft">초안</option><option value="published">발행 의도</option><option value="archived">보관</option></select></label>{kind==='posts'&&<label>분류<input value={category} onChange={e=>setCategory(e.target.value)} placeholder="카테고리 ID"/></label>}{kind!=='pages'&&<label>태그<input value={tag} onChange={e=>setTag(e.target.value)} placeholder="태그 ID"/></label>}<label>정렬<select value={sort} onChange={e=>setSort(e.target.value)}><option value="recent">최근 수정</option><option value="title">제목</option></select></label><button className="action" disabled={loading} onClick={()=>setCreating(true)}>새 {kinds[kind]}</button></div>
     {creating&&<section className="notice"><h2>새 {kinds[kind]}</h2>{kind!=='pages'&&<label>콘텐츠 ID<input value={newId} onChange={e=>setNewId(e.target.value)} placeholder="영문 소문자, 숫자, 하이픈"/></label>}<div className="controls"><button className="action-secondary" onClick={()=>setCreating(false)}>취소</button><button className="action" disabled={loading} onClick={()=>{void create();}}>작성 시작</button></div></section>}

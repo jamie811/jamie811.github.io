@@ -45,10 +45,10 @@ assert.equal(existsSync('/app/apps/web/src/content'),false);
 assert.equal(existsSync('/app/apps/api/src'),false);
 assert.equal(existsSync('/app/secrets'),false);
 const health=await fetch('http://127.0.0.1:3000/api/health');
-assert.deepEqual(await health.json(),{status:'ok',service:'blog-admin',stage:'2-5'});
+assert.deepEqual(await health.json(),{status:'ok',service:'blog-admin',stage:'2-6'});
 assert.equal((await fetch('http://127.0.0.1:3000/')).status,404);
 const base='http://127.0.0.1:3001';
-for (const path of ['/','/api/health','/api/session','/auth/login','/api/content/posts','/api/uploads/posts/ci-draft']) {
+for (const path of ['/','/api/health','/api/session','/auth/login','/api/content/posts','/api/uploads/posts/ci-draft','/api/publication/jobs']) {
   const response=await fetch(base+path,{headers:{'Cf-Access-Jwt-Assertion':'forged'},redirect:'manual'});
   assert.equal(response.status,401);
   assert.equal(response.headers.get('cache-control'),'no-store');
@@ -90,6 +90,7 @@ db.prepare('INSERT INTO drafts VALUES (?,?,?,?,?,?,?)').run('posts','ci-draft','
 const image=await sharp({create:{width:32,height:24,channels:3,background:'red'}}).png().toBuffer();
 const item=await new MediaService(db,'/app/data/uploads').add('posts','ci-draft',image,'png');
 db.prepare('UPDATE drafts SET body=?').run('synthetic CI draft\n![CI](./'+item.name+')');
+db.prepare("INSERT INTO jobs(id,kind,targets_json,revision,status,stage,attempts,created_at,updated_at) VALUES (?,'publication',?,?,'queued','dispatching',1,100,100)").run('00000000-0000-4000-8000-000000000001',JSON.stringify([{type:'post',id:'ci-draft',action:'publish',sourceBlob:'b'.repeat(40),slug:'ci-draft'}]),'a'.repeat(40));
 db.close();
 JS
 backup_compose() { docker compose --env-file /dev/null -p "$project-backup" -f "$dir/compose.backup.yml" "$@"; }
@@ -123,6 +124,11 @@ backup_compose run --rm --no-deps --entrypoint node restore --input-type=module 
   const db=new DatabaseSync(root+"/admin.sqlite",{readOnly:true});
   const row=db.prepare("SELECT file_name,sha256 FROM uploads").get();
   assert.equal(db.prepare("SELECT body FROM drafts").get().body,"synthetic CI draft\n![CI](./"+row.file_name+")");
+  const job=db.prepare("SELECT revision,status,stage,attempts FROM jobs").get();
+  assert.equal(job.revision,"a".repeat(40));
+  assert.equal(job.stage,"dispatching");
+  assert.equal(job.status,"queued");
+  assert.equal(job.attempts,1);
   db.close();
   const bytes=readFileSync(root+"/uploads/"+row.file_name);
   const {createHash}=await import("node:crypto");

@@ -1,22 +1,19 @@
-import { createPrivateKey, sign } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { createInstallation, privateRepository as repository, readInstallationConfig } from './github-installation.ts';
 import { parse } from 'yaml';
 import { imageName, imageReferences, maxInput, maxCommitMedia } from './media.ts';
 import { categoriesSchema, tagsSchema } from '@blog/shared';
 import { ContentError, isRecord, isType, validId, pathFor, parseSource, blobRevision, serialize, schemaFields } from './content-model.ts';
 import type { ContentType, Fields } from './content-model.ts';
 
-const repository='jamie811/tech-blog-content';
-const api='https://api.github.com';
-const version='2026-03-10';
 type TreeFile={path:string;sha:string;mode:string;size:number;type:string};
 export interface RemoteEntry {type:ContentType;id:string;source:string;revision:string;head:string}
+export type PublicationAction='publish'|'unpublish';
 export interface ContentGit {
   list(type:ContentType):Promise<RemoteEntry[]>;
   get(type:ContentType,id:string):Promise<RemoteEntry|null>;
   listImages?(type:ContentType,id:string):Promise<string[]>;
   getImage?(type:ContentType,id:string,name:string):Promise<Buffer|null>;
-  commit(type:ContentType,id:string,baseRevision:string|null,body:string,fields:Fields,assets?:Map<string,Buffer>):Promise<{revision:string;commit:string;unchanged:boolean}>;
+  commit(type:ContentType,id:string,baseRevision:string|null,body:string,fields:Fields,assets?:Map<string,Buffer>,intent?:PublicationAction):Promise<{revision:string;commit:string;unchanged:boolean}>;
 }
 type Request=typeof fetch;
 const unavailable=()=>new ContentError('GIT_UNAVAILABLE','비공개 Git 연결을 확인하세요. 편집본은 유지됩니다.',503);
@@ -24,28 +21,7 @@ const sha=(value:unknown):value is string=>typeof value==='string'&&/^[0-9a-f]{4
 const conflict=(current:RemoteEntry|null)=>new ContentError('GIT_CONFLICT','원본이 변경되었습니다. 비교 후 다시 시도하세요.',409,current?{revision:current.revision,...parseSource(current.type,current.id,current.source)}:null);
 
 export function createContentGit(config:{appId:string;installationId:string;privateKey:string},request:Request=fetch):ContentGit{
-  const key=createPrivateKey(config.privateKey);
-  if(key.asymmetricKeyType!=='rsa'||!/^\d+$/.test(config.appId)||!/^\d+$/.test(config.installationId))throw unavailable();
-  let cached:{value:string;expiry:number}|undefined;
-  async function json(path:string,token:string,method='GET',data?:unknown){
-    try {
-      const res=await request(api+path,{method,redirect:'error',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':version,'Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data),signal:AbortSignal.timeout(8000)});
-      if(!res.ok)throw unavailable();
-      return await res.json() as unknown;
-    } catch {throw unavailable();}
-  }
-  async function token(){
-    if(cached&&cached.expiry>Date.now()+60000)return cached.value;
-    const now=Math.floor(Date.now()/1000);
-    const prefix=Buffer.from(JSON.stringify({alg:'RS256',typ:'JWT'})).toString('base64url')+'.'+Buffer.from(JSON.stringify({iss:config.appId,iat:now-60,exp:now+540})).toString('base64url');
-    const jwt=prefix+'.'+sign('RSA-SHA256',Buffer.from(prefix),key).toString('base64url');
-    const data=await json('/app/installations/'+config.installationId+'/access_tokens',jwt,'POST',{repositories:['tech-blog-content'],permissions:{contents:'write'}});
-    if(!isRecord(data)||typeof data.token!=='string'||typeof data.expires_at!=='string'||!Number.isFinite(Date.parse(data.expires_at)))throw unavailable();
-    const meta=await json('/repos/'+repository,data.token);
-    if(!isRecord(meta)||meta.private!==true||meta.full_name!==repository||meta.default_branch!=='main')throw unavailable();
-    cached={value:data.token,expiry:Date.parse(data.expires_at)};
-    return cached.value;
-  }
+  const {json,token}=createInstallation(config,{contents:'write'},request);
   const call=async(path:string,method='GET',data?:unknown)=>json('/repos/'+repository+path,await token(),method,data);
   async function snapshot(){
     const ref=await call('/git/ref/heads/main');
@@ -107,11 +83,12 @@ export function createContentGit(config:{appId:string;installationId:string;priv
       for(let i=0;i<content.length;i+=8) result.push(...await Promise.all(content.slice(i,i+8).map(({file,id})=>read(type,id,file,head))));
       return result;
     },
-    async commit(type,id,baseRevision,body,fields,assets=new Map()){
+    async commit(type,id,baseRevision,body,fields,assets=new Map(),intent){
       const source=serialize(type,id,body,fields), revision=blobRevision(source);
       const path=pathFor(type,id);
       const {head,tree}=await snapshot(),file=tree.find(f=>f.path===path);
       const current=file?await read(type,id,file,head):null;
+      if(current?.revision!==revision&&(current?.revision??null)!==baseRevision)throw conflict(current);
       const names=imageReferences(body,fields), prefix=type+'/'+id+'/';
       const additions:{path:string;contents:string}[]=[];
       let total=0;
@@ -130,7 +107,10 @@ export function createContentGit(config:{appId:string;installationId:string;priv
       if((current?.revision??null)!==baseRevision)throw conflict(current);
       const parsed=schemaFields(type,fields);
       const previous=current?parseSource(type,id,current.source).frontmatter:null;
-      if((previous?previous.status:'draft')!==parsed.status)throw new ContentError('VALIDATION','발행 상태 변경은 후속 단계에서 지원합니다.',422);
+      if(intent){
+        const desired=intent==='publish'?'published':'archived';
+        if(!current||!previous||!['publish','unpublish'].includes(intent)||(intent==='unpublish'&&type==='pages')||parsed.status!==desired||serialize(type,id,parseSource(type,id,current.source).body,{...previous,status:desired})!==source||assets.size)throw new ContentError('INVALID_STATUS','저장한 원본의 상태만 변경할 수 있습니다.',422);
+      }else if((previous?previous.status:'draft')!==parsed.status)throw new ContentError('VALIDATION','발행 상태 변경은 발행 요청에서만 가능합니다.',422);
       if(previous&&previous.createdAt!==fields.createdAt)throw new ContentError('VALIDATION','기존 작성일은 변경할 수 없습니다.',422);
       if('slug' in parsed){
         const candidate=parsed;
@@ -155,7 +135,7 @@ export function createContentGit(config:{appId:string;installationId:string;priv
       }
       // GitHub verifies expectedHeadOid atomically; no force update or partial commit.
       try {
-        const result=await json('/graphql',await token(),'POST',{query:'mutation Change($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }',variables:{input:{branch:{repositoryNameWithOwner:repository,branchName:'main'},expectedHeadOid:head,message:{headline:'content: save '+type+'/'+id},fileChanges:{additions:[{path,contents:Buffer.from(source).toString('base64')},...additions]}}}});
+        const result=await json('/graphql',await token(),'POST',{query:'mutation Change($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }',variables:{input:{branch:{repositoryNameWithOwner:repository,branchName:'main'},expectedHeadOid:head,message:{headline:'content: '+(intent??'save')+' '+type+'/'+id},fileChanges:{additions:[{path,contents:Buffer.from(source).toString('base64')},...additions]}}}});
         if(isRecord(result)&&!result.errors&&isRecord(result.data)&&isRecord(result.data.createCommitOnBranch)&&isRecord(result.data.createCommitOnBranch.commit)&&sha(result.data.createCommitOnBranch.commit.oid)){
           return {revision,commit:result.data.createCommitOnBranch.commit.oid,unchanged:false};
         }
@@ -170,9 +150,8 @@ export function createContentGit(config:{appId:string;installationId:string;priv
   };
 }
 export function loadContentGit(path:string):ContentGit|undefined{
-  try {
-    const raw:unknown=JSON.parse(readFileSync(path,'utf8'));
-    if(!isRecord(raw)||typeof raw.appId!=='string'||typeof raw.installationId!=='string'||typeof raw.privateKey!=='string')return undefined;
-    return createContentGit({appId:raw.appId,installationId:raw.installationId,privateKey:raw.privateKey});
-  } catch {return undefined;}
+  try{
+    const config=readInstallationConfig(path);
+    return config?createContentGit(config):undefined;
+  }catch{return undefined;}
 }

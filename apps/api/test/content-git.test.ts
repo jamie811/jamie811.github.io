@@ -76,3 +76,16 @@ test('one conditional commit includes image bytes; lost response verifies text a
   assert.equal(f.writes(),1);
   const retry=await f.git.commit('posts','sample-post',result.revision,body,fields,assets);assert.equal(retry.unchanged,true);assert.equal(f.writes(),1);
 });
+
+test('only explicit publish or withdraw can change source status; no body change or missing source',async()=>{
+  const f=fixture();
+  const initial=await f.git.commit('posts','sample-post',null,'saved',fields);
+  await assert.rejects(f.git.commit('posts','sample-post',initial.revision,'saved',{...fields,status:'published'}),code('VALIDATION'));
+  await assert.rejects(f.git.commit('posts','sample-post',initial.revision,'changed',{...fields,status:'published'},new Map(),'publish'),code('INVALID_STATUS'));
+  const published=await f.git.commit('posts','sample-post',initial.revision,'saved',{...fields,status:'published'},new Map(),'publish');
+  assert.match(String(f.files.get(path)),/status: published/);
+  const withdrawn=await f.git.commit('posts','sample-post',published.revision,'saved',{...fields,status:'archived'},new Map(),'unpublish');
+  assert.notEqual(withdrawn.revision,published.revision);
+  assert.match(String(f.files.get(path)),/status: archived/);
+  assert.equal(f.writes(),3);
+});
