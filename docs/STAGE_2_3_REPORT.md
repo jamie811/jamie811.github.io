@@ -14,12 +14,12 @@
 
 - 전체 `npm run check` 통과: lint, typecheck, 콘텐츠 검사, 웹/관리자 빌드, 테스트 123개(API 23개 포함).
 - 빌드된 스냅샷 CLI와 백업 CLI의 스트림 전달을 포함한 합성 DB 백업·복원·실패 상태 기록 성공: 구성 파일 누락 시 이전 성공 백업과 마지막 성공 시각 보존 확인.
-- 기존 배포 스크립트 모의 시험 8개 통과. 첫 Docker 통합 시험에서 읽기 전용 볼륨의 WAL 잠금 문제를 발견하여 API 스냅샷 전달 방식으로 수정했다. Docker 실제 테스트는 GitHub Actions에서 재검증한다.
+- 기존 배포 스크립트 모의 시험 8개 통과. 첫 Docker 통합 시험에서 읽기 전용 볼륨의 WAL 잠금 문제를 발견하여 API 스냅샷 전달 방식으로 수정했다. 수정 후 GitHub Actions [Admin image](https://github.com/jamie811/jamie811.github.io/actions/runs/52891277263) 및 [CI](https://github.com/jamie811/jamie811.github.io/actions/runs/52891277285) 통과(커밋 c75945cd). 실제 Docker의 스냅샷 전달, 읽기 전용 업로드, 암호화 백업·복원 및 인증/네트워크 격리 회귀 검증 성공.
 
 - [x] 합성 SQLite 초기화·버전·재실행·제약·비호환 DB 거부 검증
 - [x] 온라인 WAL 백업·암호화·내용 보존·이미지 해시·새 디렉터리 복원 자동화 검증
 - [x] 잘못된 키·변조·누락·경로 이탈·기존 복원 대상 및 보관 정책 시험
-- [ ] GitHub Actions 실제 Docker backup/restore worker 및 회귀 검증
+- [x] GitHub Actions 실제 Docker backup/restore worker 및 회귀 검증
 - [ ] 운영 서버 새 이미지 배포 및 로컬 백업·복원 시험
 - [ ] 외부 저장소 선정·암호화 키 별도 보관 확인 및 실제 외부 복원 검증
 - [ ] 운영 자동 백업 timer 활성화 및 외부 실패 알림 방법 확정
