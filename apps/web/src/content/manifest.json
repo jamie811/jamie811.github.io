@@ -66,6 +66,16 @@
       "contentHash": "85e99adbc16df6bc6937ad91b46163696f81a3d89b262fb772541c67b521812a",
       "firstPublishedAt": "2026-12-30T06:11:10Z",
       "lastPublishedAt": "2026-12-30T06:11:10Z"
+    },
+    {
+      "type": "post",
+      "id": "20261231-publish-test",
+      "state": "live",
+      "slug": "20261231-publish-test",
+      "sourceRevision": "d568af8d51b06519ad68185203b100249d8b43fb",
+      "contentHash": "6bf8e309b1f747f6eb70b69c03c9e054487f8238f53f6c105824ec0ba9a691c5",
+      "firstPublishedAt": "2026-12-31T14:40:05Z",
+      "lastPublishedAt": "2026-12-31T14:40:05Z"
     }
   ]
 }
