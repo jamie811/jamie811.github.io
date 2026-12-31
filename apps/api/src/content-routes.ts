@@ -1,7 +1,9 @@
 import { Hono } from 'hono';
+import { markdownToMdast } from 'satteri';
 import { bodyLimit } from 'hono/body-limit';
 import { randomUUID } from 'node:crypto';
-import { ContentError } from './content-model.ts';
+import { markdownFeatures, inspectBody } from '@blog/shared';
+import { ContentError, draftInput } from './content-model.ts';
 import { ContentService, validateTarget } from './content-service.ts';
 
 export function contentRoutes(service:ContentService,actor:string){
@@ -16,6 +18,7 @@ export function contentRoutes(service:ContentService,actor:string){
   routes.post('/:type',async c=>c.json(await service.create(validateTarget(c.req.param('type')),await json(c.req),actor),201));
   routes.get('/:type/:id',async c=>c.json(await service.detail(validateTarget(c.req.param('type'),c.req.param('id')),c.req.param('id'))));
   routes.put('/:type/:id/draft',async c=>c.json(service.save(validateTarget(c.req.param('type'),c.req.param('id')),c.req.param('id'),await json(c.req),actor)));
+  routes.post('/:type/:id/preview',async c=>{const type=validateTarget(c.req.param('type'),c.req.param('id')), data=draftInput(type,c.req.param('id'),await json(c.req));return c.json({tree:markdownToMdast(data.body,{features:{gfm:markdownFeatures.gfm,smartPunctuation:markdownFeatures.smartypants}}),hasHtml:inspectBody(data.body).hasHtml});});
   routes.post('/:type/:id/commit',async c=>c.json(await service.commit(validateTarget(c.req.param('type'),c.req.param('id')),c.req.param('id'),await json(c.req),actor)));
   routes.post('/:type/:id/rebase',async c=>c.json(await service.rebase(validateTarget(c.req.param('type'),c.req.param('id')),c.req.param('id'),await json(c.req),actor)));
   return routes;

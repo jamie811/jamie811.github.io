@@ -1,3 +1,4 @@
+import { MediaService, imageReferences } from './media.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import { ContentError, types, isType, validId, validRevision, draftInput, isRecord, parseSource, serialize, blobRevision } from './content-model.ts';
 import type { ContentType, Entry, Fields } from './content-model.ts';
@@ -20,7 +21,8 @@ export class ContentService {
   readonly db:DatabaseSync;
   readonly git:ContentGit|undefined;
   readonly committing=new Set<string>();
-  constructor(db:DatabaseSync,git?:ContentGit){this.db=db;this.git=git;}
+  readonly media:MediaService|undefined;
+  constructor(db:DatabaseSync,git?:ContentGit,uploadsDirectory?:string){this.db=db;this.git=git;this.media=uploadsDirectory?new MediaService(db,uploadsDirectory,git):undefined;}
   row(type:ContentType,id:string){
     const r=this.db.prepare('SELECT * FROM drafts WHERE content_type=? AND content_id=?').get(type,id);
     return r?entry(r as Row):null;
@@ -92,7 +94,10 @@ export class ContentService {
     if(this.committing.has(key))throw new ContentError('COMMIT_BUSY','이미 저장 중입니다.',409);
     this.committing.add(key);
     try{
-      const result=await this.git.commit(type,id,saved.baseRevision,saved.body,saved.frontmatter);
+      const names=imageReferences(saved.body,saved.frontmatter);
+      const assets=this.media?.assets(type,id,names)??new Map<string,Buffer>();
+      const result=await this.git.commit(type,id,saved.baseRevision,saved.body,saved.frontmatter,assets);
+      this.media?.markCommitted(type,id,assets.keys());
       // Preserve a newer autosave that happened during Git I/O; only advance its origin.
       this.db.prepare('UPDATE drafts SET base_revision=?,version=version+1 WHERE content_type=? AND content_id=? AND base_revision IS ?').run(result.revision,type,id,saved.baseRevision);
       this.audit(actor,'git-save',type,id,'ok',result.commit);

@@ -8,6 +8,7 @@ import type { AccessIdentity, VerifyAccess } from './access.ts';
 import type { GithubIdentity } from './github.ts';
 import { githubAuthorizationUrl } from './github.ts';
 import { csrfToken, equalToken, FLOW_TTL, SESSION_TTL } from './auth-store.ts';
+import { uploadRoutes } from './media-routes.ts';
 import { contentRoutes } from './content-routes.ts';
 import type { ContentService } from './content-service.ts';
 import type { AuthStore } from './auth-store.ts';
@@ -82,7 +83,7 @@ export function createApp(uiDirectory: string, {config, verifyAccess, githubIden
     deleteCookie(c, FLOW_COOKIE, cookieOptions);
     return c.json({ authenticated: false });
   });
-  app.get('/api/health', (c) => c.json({ status: 'ok', service: 'blog-admin', stage: '2-4' }));
+  app.get('/api/health', (c) => c.json({ status: 'ok', service: 'blog-admin', stage: '2-5' }));
 
   app.get('/', async (c) => {
     try { return c.html(await readFile(join(uiDirectory, 'index.html'), 'utf8')); }
@@ -96,7 +97,7 @@ export function createApp(uiDirectory: string, {config, verifyAccess, githubIden
       return c.body(content, 200, { 'Content-Type': file.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'text/css; charset=utf-8' });
     } catch { return c.notFound(); }
   });
-  if (content) app.route('/api/content',contentRoutes(content,config.githubUserId));
+  if (content) {app.route('/api/content',contentRoutes(content,config.githubUserId));if(content.media)app.route('/api/uploads',uploadRoutes(content));}
   app.notFound((c) => c.json({ code: 'NOT_FOUND', message: '요청한 경로가 없습니다.' }, 404));
   app.onError((_error, c) => c.json({ code: 'INTERNAL_ERROR', message: '요청을 처리할 수 없습니다.' }, 500));
   return app;

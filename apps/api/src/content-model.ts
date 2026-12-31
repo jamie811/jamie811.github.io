@@ -50,4 +50,4 @@ export function parseSource(type:ContentType,id:string,source:string){
     return draftInput(type,id,{frontmatter:fields,body:source.replace(/^\uFEFF/,'').slice(match[0].length)});
   } catch { throw new ContentError('INVALID_SOURCE','비공개 Git 원본 형식을 확인하세요.',422); }
 }
-export function blobRevision(source:string){const bytes=Buffer.from(source);return createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');}
+export function blobRevision(source:string|Buffer){const bytes=Buffer.from(source);return createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');}

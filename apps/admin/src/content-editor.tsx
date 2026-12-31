@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { MediaPanel } from './media-panel';
+import { ContentPreview } from './content-preview';
 import type { ChangeEvent } from 'react';
 
 declare const __PUBLIC_SITE_URL__: string;
@@ -46,6 +48,7 @@ function Editor({initial,csrf,onClose,onLogout,busyLogout}:{initial:Detail;csrf:
   const [status,setStatus]=useState(initial.dirty?'임시저장됨':'편집 준비');
   const [error,setError]=useState<ApiErrorData|null>(null);
   const [working,setWorking]=useState(false);
+  const [preview,setPreview]=useState(false);
   const [advanced,setAdvanced]=useState<string|null>(null);
   const [advancedError,setAdvancedError]=useState('');
   const [gitSaved,setGitSaved]=useState(!initial.dirty);
@@ -124,23 +127,28 @@ function Editor({initial,csrf,onClose,onLogout,busyLogout}:{initial:Detail;csrf:
   const errorDetails=obj(error?.details);
   return <main className="workspace">
     <header className="workspace-header"><div><p className="eyebrow">해 뜰 때까지 / 관리자</p><h1>{str(f.title)||'제목 없는 '+kinds[initial.entry.type]}</h1><p className="meta">{initial.entry.id} · {str(f.status)||'draft'}</p></div><div className="controls"><button type="button" className="action-secondary" onClick={()=>leave(onClose)}>목록</button><button type="button" className="action-secondary" disabled={busyLogout} onClick={()=>leave(onLogout)}>로그아웃</button></div></header>
-    <div className="savebar"><div aria-live="polite"><strong>{status}</strong><span className="meta"> · {gitSaved?'원본과 일치':'Git 저장 전'}</span></div><div className="controls"><button className="action-secondary" type="button" disabled={working||blocked.current||advanced!==null} onClick={()=>{void flush();}}>임시저장</button><button className="action" type="button" disabled={working||blocked.current||advanced!==null||(gitSaved&&!pending)} onClick={()=>{void commit();}}>{working?'처리 중…':'Git에 저장'}</button></div></div>
+    <div className="savebar"><div aria-live="polite"><strong>{status}</strong><span className="meta"> · {gitSaved?'원본과 일치':'Git 저장 전'}</span></div><div className="controls"><button className="action-secondary" type="button" aria-pressed={preview} onClick={()=>setPreview(v=>!v)}>{preview?'미리보기 닫기':'미리보기'}</button><button className="action-secondary" type="button" disabled={working||blocked.current||advanced!==null} onClick={()=>{void flush();}}>임시저장</button><button className="action" type="button" disabled={working||blocked.current||advanced!==null||(gitSaved&&!pending)} onClick={()=>{void commit();}}>{working?'처리 중…':'Git에 저장'}</button></div></div>
     {initial.gitStatus!=='connected'&&<p className="notice">Git 연결을 확인하세요. 연결되지 않아도 SQLite에 임시저장할 수 있습니다.</p>}
     {initial.remoteChanged&&<p className="notice">Git 원본 변경이 감지되었습니다. Git 저장 시 최신 원본을 비교합니다.</p>}
     {error&&<section className="notice" role="alert"><strong>{error.message}</strong>{Array.isArray(error.details)&&<ul>{error.details.map((value,i)=><li key={i}>{str(obj(value).field)}: {str(obj(value).message)}</li>)}</ul>}
       {error.code==='DRAFT_CONFLICT'&&<><p>다른 탭의 편집 내용을 확인하세요. 현재 입력은 그대로 유지됩니다.</p><pre>{str(errorDetails.body)}</pre><button className="action-secondary" onClick={reloadDraft}>다른 탭 편집본 불러오기</button></>}
       {error.code==='GIT_CONFLICT'&&<><p>최신 Git 원본과 현재 편집본을 비교한 뒤 필요한 내용을 직접 반영하세요.</p><pre>{error.details===null?'원본이 삭제되었습니다.':str(errorDetails.body)}</pre><details><summary>원본 메타데이터</summary><pre>{JSON.stringify(errorDetails.frontmatter??{},null,2)}</pre></details><button className="action-secondary" disabled={working} onClick={()=>{void rebase();}}>비교 확인 · 최신 원본 기준으로 변경</button></>}
     </section>}
+    {preview&&<ContentPreview target={initial.entry} body={draft.body} fields={f} csrf={csrf}/>}
     <div className="editor-layout"><section className="editor-main" aria-label="본문 편집">
       <label className="title-field">제목<input value={str(f.title)} onChange={e=>field('title',e.target.value)} maxLength={120} disabled={working} placeholder="글 제목"/></label>
       <label>설명 <span className="meta">{str(f.description).length}/200</span><textarea rows={2} value={str(f.description)} onChange={e=>field('description',e.target.value)} disabled={working}/></label>
       <div className="toolbar" aria-label="Markdown 도구">{[['제목','## '],['굵게','**','**'],['코드','`','`'],['코드 블록','\n```\n','\n```\n'],['목록','- '],['인용','> '],['링크','[','](https://)']].map(([name,b,a])=><button type="button" className="action-secondary" key={name} disabled={working} onClick={()=>toolbar(b??'',a)}>{name}</button>)}</div>
       <label>Markdown 본문<textarea ref={editor} className="markdown" value={draft.body} onChange={(e:ChangeEvent<HTMLTextAreaElement>)=>change({...current.current,body:e.target.value})} disabled={working} onCompositionStart={()=>{composing.current=true;}} onCompositionEnd={()=>{composing.current=false;change({...current.current});}} rows={22} placeholder="Markdown으로 작성하세요." spellCheck={false}/></label>
+      <MediaPanel target={initial.entry} csrf={csrf} disabled={working||blocked.current||advanced!==null} version={saved.baseRevision} body={draft.body} fields={f} prepare={flush} onInsert={(name,alt)=>{
+        const escaped=alt.replace(/[\\[\]]/g,'\\$&');change({...current.current,body:current.current.body+'\n\n!['+escaped+'](./'+name+')\n'});
+      }} onCover={(name,alt)=>field('cover',{src:'./'+name,alt})} onOg={name=>seo('ogImage','./'+name)}/>
     </section><aside className="editor-meta" aria-label="콘텐츠 설정">
       <h2>콘텐츠 정보</h2>
       {initial.entry.type!=='pages'&&<>{input('Slug','slug','my-post')}{initial.entry.type==='posts'&&input('카테고리 ID','categoryId')}<ListField label="태그 ID (쉼표로 구분)" value={f.tagIds} onChange={v=>field('tagIds',v)} disabled={working}/></>}
       {initial.entry.type==='projects'&&<>{input('역할','role')}{input('시작 월','periodStart','2026-12',true)}{input('종료 월','periodEnd','2026-12',true)}<ListField label="기술 스택" value={f.stack} onChange={v=>field('stack',v)} disabled={working}/></>}
       <label>핵심 요약 <span className="meta">{str(f.summary).length}/400</span><textarea rows={4} value={str(f.summary)} onChange={e=>field('summary',e.target.value||undefined)} disabled={working}/></label>
+      {initial.entry.type!=='pages'&&obj(f.cover).src!==undefined&&<button type="button" className="action-secondary" onClick={()=>field('cover',undefined)} disabled={working}>표지 이미지 해제</button>}
       <h2>SEO · GEO</h2>
       <label>검색 제목 <span className="meta">{str(seoFields.title).length}/120</span><input value={str(seoFields.title)} onChange={e=>seo('title',e.target.value)} disabled={working}/></label>
       <label>검색 설명 <span className="meta">{str(seoFields.description).length}/200</span><textarea rows={3} value={str(seoFields.description)} onChange={e=>seo('description',e.target.value)} disabled={working}/></label>
