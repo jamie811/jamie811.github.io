@@ -2,6 +2,7 @@ import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
 import { siteConfig } from './site.config.mjs';
+import { markdownFeatures } from '@blog/shared';
 
 // 시험용 콘텐츠로 빌드할 때는 결과와 캐시를 실제 사이트와 나눈다.
 const fixture = process.env.CONTENT_DIR;
@@ -13,6 +14,7 @@ export default defineConfig({
   trailingSlash: 'always',
   integrations: [react()],
   markdown: {
+    ...markdownFeatures,
     shikiConfig: {
       themes: { light: 'github-light-high-contrast', dark: 'github-dark-high-contrast' },
       // 색은 global.css에서 테마에 맞춰 고른다.

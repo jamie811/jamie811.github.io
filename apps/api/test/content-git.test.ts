@@ -9,7 +9,7 @@ const repo='/repos/jamie811/tech-blog-content';
 const fields={id:'sample-post',status:'draft',title:'합성',description:'설명',categoryId:'dev',slug:'sample-post',createdAt:'2026-12-31T00:00:00Z'};
 const path='posts/sample-post/index.md';
 function fixture(){
-  const files=new Map<string,string>([['taxonomy/categories.yml','categories:\n  - id: dev\n    name: Dev\n'],['taxonomy/tags.yml','tags: []\n']]);
+  const files=new Map<string,string|Buffer>([['taxonomy/categories.yml','categories:\n  - id: dev\n    name: Dev\n'],['taxonomy/tags.yml','tags: []\n']]);
   let head='a'.repeat(40),writes=0,lose=false,moveHead=false,privateRepo=true;
   function reply(data:unknown,status=200){return new Response(JSON.stringify(data),{status});}
   const request:typeof fetch=async(input,init)=>{
@@ -28,9 +28,9 @@ function fixture(){
     if(p===repo+'/git/trees/'+'c'.repeat(40))return reply({truncated:false,tree:[...files].map(([path,s])=>({path,sha:blobRevision(s),mode:'100644',type:'blob',size:Buffer.byteLength(s)}))});
     if(p.startsWith(repo+'/git/blobs/')){const found=[...files.values()].find(s=>blobRevision(s)===p.split('/').at(-1));assert.notEqual(found,undefined);return reply({sha:blobRevision(found!),encoding:'base64',content:Buffer.from(found!).toString('base64')});}
     if(p==='/graphql'){
-      const data=JSON.parse(String(init?.body));const input=data.variables.input;assert.equal(input.branch.repositoryNameWithOwner,'jamie811/tech-blog-content');assert.equal(input.branch.branchName,'main');assert.equal(input.expectedHeadOid,head);assert.equal(input.fileChanges.additions.length,1);assert.equal(input.fileChanges.additions[0].path,path);
+      const data=JSON.parse(String(init?.body));const input=data.variables.input;assert.equal(input.branch.repositoryNameWithOwner,'jamie811/tech-blog-content');assert.equal(input.branch.branchName,'main');assert.equal(input.expectedHeadOid,head);assert.equal(input.fileChanges.additions[0].path,path);for(const a of input.fileChanges.additions)assert.match(a.path,/^posts\/sample-post\/(?:index\.md|[a-z0-9_-]+\.webp)$/);
       if(moveHead){moveHead=false;head='d'.repeat(40);files.set(path,serialize('posts','sample-post','external edit',fields));return reply({errors:[{message:'head changed'}]});}
-      writes++;files.set(path,Buffer.from(input.fileChanges.additions[0].contents,'base64').toString());head='b'.repeat(40);
+      writes++;for(const a of input.fileChanges.additions)files.set(a.path,a.path===path?Buffer.from(a.contents,'base64').toString():Buffer.from(a.contents,'base64'));head='b'.repeat(40);
       if(lose){lose=false;throw Error('response lost');}
       return reply({data:{createCommitOnBranch:{commit:{oid:head}}}});
     }
@@ -52,7 +52,7 @@ test('GitHub App narrowly scopes token; one conditional commit and idempotent re
 test('expected branch head race detects changed file without retry overwrite',async()=>{
   const f=fixture();f.moveHead();
   await assert.rejects(f.git.commit('posts','sample-post',null,'mine',fields),code('GIT_CONFLICT'));
-  assert.equal(f.writes(),0);assert.match(f.files.get(path)??'',/external edit/);
+  assert.equal(f.writes(),0);assert.match(String(f.files.get(path)??''),/external edit/);
 });
 test('reject duplicate slug, bad taxonomy and public repository',async()=>{
   const f=fixture();
@@ -64,4 +64,15 @@ test('reject duplicate slug, bad taxonomy and public repository',async()=>{
   const other=fixture();other.publicRepo();
   await assert.rejects(other.git.commit('posts','sample-post',null,'mine',fields),code('GIT_UNAVAILABLE'));
   assert.equal(other.writes(),0);
+});
+
+test('one conditional commit includes image bytes; lost response verifies text and binary; immutable name and missing references rejected',async()=>{
+  const f=fixture(),bytes=Buffer.from([0,255,82,73]),name='img-test.webp',body='![alt](./'+name+')';
+  await assert.rejects(f.git.commit('posts','sample-post',null,body,fields),code('INVALID_IMAGE'));
+  f.lose();const assets=new Map([[name,bytes]]),result=await f.git.commit('posts','sample-post',null,body,fields,assets);
+  assert.equal(f.writes(),1);assert.deepEqual(f.files.get('posts/sample-post/'+name),bytes);assert.equal(result.unchanged,true);
+  assert.deepEqual(await f.git.getImage!('posts','sample-post',name),bytes);assert.deepEqual(await f.git.listImages!('posts','sample-post'),[name]);
+  await assert.rejects(f.git.commit('posts','sample-post',result.revision,body,fields,new Map([[name,Buffer.from('different')]])),code('INVALID_IMAGE'));
+  assert.equal(f.writes(),1);
+  const retry=await f.git.commit('posts','sample-post',result.revision,body,fields,assets);assert.equal(retry.unchanged,true);assert.equal(f.writes(),1);
 });

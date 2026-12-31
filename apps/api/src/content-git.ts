@@ -1,6 +1,7 @@
 import { createPrivateKey, sign } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
+import { imageName, imageReferences, maxInput, maxCommitMedia } from './media.ts';
 import { categoriesSchema, tagsSchema } from '@blog/shared';
 import { ContentError, isRecord, isType, validId, pathFor, parseSource, blobRevision, serialize, schemaFields } from './content-model.ts';
 import type { ContentType, Fields } from './content-model.ts';
@@ -13,7 +14,9 @@ export interface RemoteEntry {type:ContentType;id:string;source:string;revision:
 export interface ContentGit {
   list(type:ContentType):Promise<RemoteEntry[]>;
   get(type:ContentType,id:string):Promise<RemoteEntry|null>;
-  commit(type:ContentType,id:string,baseRevision:string|null,body:string,fields:Fields):Promise<{revision:string;commit:string;unchanged:boolean}>;
+  listImages?(type:ContentType,id:string):Promise<string[]>;
+  getImage?(type:ContentType,id:string,name:string):Promise<Buffer|null>;
+  commit(type:ContentType,id:string,baseRevision:string|null,body:string,fields:Fields,assets?:Map<string,Buffer>):Promise<{revision:string;commit:string;unchanged:boolean}>;
 }
 type Request=typeof fetch;
 const unavailable=()=>new ContentError('GIT_UNAVAILABLE','비공개 Git 연결을 확인하세요. 편집본은 유지됩니다.',503);
@@ -54,13 +57,17 @@ export function createContentGit(config:{appId:string;installationId:string;priv
     if(!isRecord(tree)||tree.truncated!==false||!Array.isArray(tree.tree))throw unavailable();
     return {head,tree:tree.tree.filter(item=>isRecord(item)&&typeof item.path==='string') as TreeFile[]};
   }
-  async function readBlob(file:TreeFile):Promise<string>{
-    if(file.type!=='blob'||file.mode!=='100644'||!sha(file.sha)||!Number.isSafeInteger(file.size)||file.size>640*1024)throw unavailable();
+  async function readBytes(file:TreeFile,limit:number):Promise<Buffer>{
+    if(file.type!=='blob'||file.mode!=='100644'||!sha(file.sha)||!Number.isSafeInteger(file.size)||file.size>limit)throw unavailable();
     const data=await call('/git/blobs/'+file.sha);
     if(!isRecord(data)||data.encoding!=='base64'||typeof data.content!=='string'||data.sha!==file.sha)throw unavailable();
     const bytes=Buffer.from(data.content,'base64');
     if(bytes.length!==file.size)throw unavailable();
-    const source=bytes.toString('utf8');
+    if(blobRevision(bytes)!==file.sha)throw unavailable();
+    return bytes;
+  }
+  async function readBlob(file:TreeFile):Promise<string>{
+    const bytes=await readBytes(file,640*1024),source=bytes.toString('utf8');
     if(blobRevision(source)!==file.sha)throw unavailable();
     return source;
   }
@@ -80,6 +87,15 @@ export function createContentGit(config:{appId:string;installationId:string;priv
   }
   return {
     get,
+    async listImages(type,id){
+      const {tree}=await snapshot(),prefix=type+'/'+id+'/';
+      return tree.filter(f=>f.path.startsWith(prefix)&&f.mode==='100644'&&f.type==='blob'&&f.size<=maxInput&&imageName(f.path.slice(prefix.length))).map(f=>f.path.slice(prefix.length)).slice(0,200);
+    },
+    async getImage(type,id,name){
+      if(!validId(type,id)||!imageName(name))return null;
+      const {tree}=await snapshot(),file=tree.find(f=>f.path===type+'/'+id+'/'+name);
+      return file?readBytes(file,maxInput):null;
+    },
     async list(type){
       const {head,tree}=await snapshot();
       const content=tree.flatMap(file=>{
@@ -91,12 +107,26 @@ export function createContentGit(config:{appId:string;installationId:string;priv
       for(let i=0;i<content.length;i+=8) result.push(...await Promise.all(content.slice(i,i+8).map(({file,id})=>read(type,id,file,head))));
       return result;
     },
-    async commit(type,id,baseRevision,body,fields){
+    async commit(type,id,baseRevision,body,fields,assets=new Map()){
       const source=serialize(type,id,body,fields), revision=blobRevision(source);
       const path=pathFor(type,id);
       const {head,tree}=await snapshot(),file=tree.find(f=>f.path===path);
       const current=file?await read(type,id,file,head):null;
-      if(current?.revision===revision)return {revision,commit:head,unchanged:true};
+      const names=imageReferences(body,fields), prefix=type+'/'+id+'/';
+      const additions:{path:string;contents:string}[]=[];
+      let total=0;
+      for(const [name,bytes] of assets){
+        if(!names.has(name)||!imageName(name)||!Buffer.isBuffer(bytes))throw new ContentError('INVALID_IMAGE','잘못된 이미지 저장 요청입니다.',422);
+        total+=bytes.length;if(total>maxCommitMedia)throw new ContentError('INVALID_IMAGE','이미지 저장 크기 한도를 초과했습니다.',422);
+      }
+      for(const name of names){
+        const existing=tree.find(f=>f.path===prefix+name),bytes=assets.get(name);
+        if(existing){
+          if(existing.type!=='blob'||existing.mode!=='100644'||existing.size>maxInput||!sha(existing.sha)||(bytes&&existing.sha!==blobRevision(bytes)))throw new ContentError('INVALID_IMAGE','원격 이미지가 변경되었거나 허용 형식이 아닙니다. 이미지는 덮어쓰지 않습니다.',422);
+        }else if(bytes)additions.push({path:prefix+name,contents:bytes.toString('base64')});
+        else throw new ContentError('INVALID_IMAGE','참조한 이미지 파일을 찾을 수 없습니다: '+name,422);
+      }
+      if(current?.revision===revision&&additions.length===0)return {revision,commit:head,unchanged:true};
       if((current?.revision??null)!==baseRevision)throw conflict(current);
       const parsed=schemaFields(type,fields);
       const previous=current?parseSource(type,id,current.source).frontmatter:null;
@@ -125,13 +155,15 @@ export function createContentGit(config:{appId:string;installationId:string;priv
       }
       // GitHub verifies expectedHeadOid atomically; no force update or partial commit.
       try {
-        const result=await json('/graphql',await token(),'POST',{query:'mutation Change($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }',variables:{input:{branch:{repositoryNameWithOwner:repository,branchName:'main'},expectedHeadOid:head,message:{headline:'content: save '+type+'/'+id},fileChanges:{additions:[{path,contents:Buffer.from(source).toString('base64')}]}}}});
+        const result=await json('/graphql',await token(),'POST',{query:'mutation Change($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }',variables:{input:{branch:{repositoryNameWithOwner:repository,branchName:'main'},expectedHeadOid:head,message:{headline:'content: save '+type+'/'+id},fileChanges:{additions:[{path,contents:Buffer.from(source).toString('base64')},...additions]}}}});
         if(isRecord(result)&&!result.errors&&isRecord(result.data)&&isRecord(result.data.createCommitOnBranch)&&isRecord(result.data.createCommitOnBranch.commit)&&sha(result.data.createCommitOnBranch.commit.oid)){
           return {revision,commit:result.data.createCommitOnBranch.commit.oid,unchanged:false};
         }
       } catch { /* Read back after an uncertain response instead of blindly retrying. */ }
-      const after=await get(type,id);
-      if(after?.revision===revision)return {revision,commit:after.head,unchanged:true};
+      const verified=await snapshot();
+      const afterFile=verified.tree.find(f=>f.path===path),after=afterFile?await read(type,id,afterFile,verified.head):null;
+      const imagesMatch=[...names].every(name=>{const f=verified.tree.find(x=>x.path===prefix+name);const bytes=assets.get(name);return f?.type==='blob'&&f.mode==='100644'&&f.size<=maxInput&&(!bytes||f.sha===blobRevision(bytes));});
+      if(after?.revision===revision&&imagesMatch)return {revision,commit:after.head,unchanged:true};
       if((after?.revision??null)!==baseRevision)throw conflict(after);
       throw unavailable();
     },
