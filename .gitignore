@@ -37,3 +37,8 @@ npm-debug.log*
 /deploy/data/
 /deploy/.ci-auth-*
 /deploy/.tunnel.env
+/deploy/backup-local/
+/deploy/restore-local/
+/deploy/.backup.env
+*.backup.key
+/deploy/.ci-backup-*

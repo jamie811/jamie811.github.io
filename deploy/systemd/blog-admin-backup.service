@@ -1,0 +1,13 @@
+[Unit]
+Description=Encrypted administrator data backup
+After=docker.service
+Requires=docker.service
+OnFailure=blog-admin-backup-alert.service
+
+[Service]
+Type=oneshot
+# Override WorkingDirectory locally before enabling this service.
+WorkingDirectory=/opt/blog-admin
+EnvironmentFile=/etc/blog-admin-backup.env
+ExecStart=/usr/bin/bash ./backup.sh backup
+TimeoutStartSec=15min

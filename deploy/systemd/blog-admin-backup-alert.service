@@ -1,0 +1,6 @@
+[Unit]
+Description=Report administrator backup failure in system journal
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/logger -p daemon.err -t blog-admin-backup "Administrator backup failed. Check blog-admin-backup.service."

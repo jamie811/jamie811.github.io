@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily administrator backup
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 Asia/Seoul
+Persistent=true
+Unit=blog-admin-backup.service
+
+[Install]
+WantedBy=timers.target
