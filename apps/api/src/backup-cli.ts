@@ -51,7 +51,7 @@ async function main() {
         dataRoot: process.env.BACKUP_DATA_ROOT ?? '/app/data',
         backupRoot: root, scratchRoot: process.env.BACKUP_SCRATCH_ROOT ?? '/scratch',
         configRoot: process.env.BACKUP_CONFIG_ROOT ?? '/run/backup-config',
-        key,
+        key, snapshotInput: process.stdin,
       });
       lastSuccess = manifest.createdAt;
       await pruneBackups(root, key, manifest.id);

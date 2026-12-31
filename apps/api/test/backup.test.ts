@@ -125,3 +125,23 @@ test('retention removes only authenticated expired bundles, preserves recent and
     for(const item of [old,...recent]) assert.equal(names.includes(item.id),expected.has(item.id));
   } finally { await f.close(); }
 });
+
+test('streamed, verified snapshot backs up without access to the live DB and rejects truncation', async()=>{
+  const f=await fixture();
+  try {
+    const { createContentSnapshot } = await import('../src/content-snapshot.ts');
+    const { Readable } = await import('node:stream');
+    const snapshot=join(f.scratchRoot,'source.sqlite');
+    await createContentSnapshot(join(f.dataRoot,'admin.sqlite'),snapshot);
+    const bytes=await readFile(snapshot);
+    const mediaOnly=join(f.root,'media-only');
+    await mkdir(join(mediaOnly,'uploads'),{recursive:true});
+    await writeFile(join(mediaOnly,'uploads','sample.webp'),'fake image');
+    const manifest=await createBackup({...f,dataRoot:mediaOnly,snapshotInput:Readable.from([bytes])});
+    assert.equal(manifest.files.length,7);
+    await assert.rejects(createBackup({...f,dataRoot:mediaOnly,snapshotInput:Readable.from([bytes.subarray(0,bytes.length-1)])}));
+    assert.deepEqual(await readdir(f.backupRoot),[manifest.id]);
+    await assert.rejects(createBackup({...f,dataRoot:mediaOnly,snapshotInput:Readable.from([])}));
+    assert.deepEqual(await readdir(f.backupRoot),[manifest.id]);
+  } finally { await f.close(); }
+});

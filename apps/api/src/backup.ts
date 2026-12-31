@@ -2,13 +2,14 @@ import { randomBytes } from 'node:crypto';
 import { constants } from 'node:fs';
 import { lstat, mkdir, mkdtemp, open, readdir, rename, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { backup } from 'node:sqlite';
+import type { Readable } from 'node:stream';
+import { MAX_DB_BYTES, createContentSnapshot, receiveSnapshot } from './content-snapshot.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import { CONTENT_DB_NAME, assertContentDatabase, readContentDatabase } from './content-db.ts';
 import { decryptFile, decryptManifest, encryptFile, encryptManifest } from './backup-crypto.ts';
 import type { FileDigest } from './backup-crypto.ts';
 
-const maxDb = 64 * 1024 * 1024;
+const maxDb = MAX_DB_BYTES;
 const maxUpload = 10 * 1024 * 1024;
 const maxConfig = 1024 * 1024;
 const configNames = ['compose.yml', 'compose.tunnel.yml', 'compose.backup.yml', 'deploy.sh', 'backup.sh'] as const;
@@ -25,7 +26,7 @@ interface Entry extends FileDigest { type: EntryType; name: string; object: stri
 export interface Manifest { format: 1; id: string; createdAt: string; files: Entry[] }
 interface BackupOptions {
   dataRoot: string; backupRoot: string; scratchRoot: string;
-  configRoot?: string; key: Buffer; now?: Date;
+  configRoot?: string; key: Buffer; now?: Date; snapshotInput?: Readable;
 }
 
 async function expectDirectory(path: string) {
@@ -97,17 +98,9 @@ export async function createBackup(options: BackupOptions): Promise<Manifest> {
   let staging: string | undefined;
   try {
     staging = await mkdtemp(join(backupRoot, '.pending-'));
-    const dbPath = join(dataRoot, CONTENT_DB_NAME);
-    await expectFile(dbPath, maxDb);
     const snapshot = join(scratch, CONTENT_DB_NAME);
-    const db = readContentDatabase(dbPath);
-    try {
-      const pageSize = Number(db.prepare('PRAGMA page_size').get()?.page_size);
-      if (Number(db.prepare('PRAGMA page_count').get()?.page_count) * pageSize > maxDb) throw new Error('Database backup size limit');
-      await backup(db, snapshot, { rate: 128, progress: ({totalPages}) => {
-        if (totalPages * pageSize > maxDb) throw new Error('Database backup size limit');
-      } });
-    } finally { db.close(); }
+    if (options.snapshotInput) await receiveSnapshot(options.snapshotInput, snapshot);
+    else await createContentSnapshot(join(dataRoot, CONTENT_DB_NAME), snapshot); // local tests
     const snap = readContentDatabase(snapshot);
     let refs: ReturnType<typeof references>;
     try { assertContentDatabase(snap, true); refs = references(snap); } finally { snap.close(); }

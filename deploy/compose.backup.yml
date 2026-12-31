@@ -18,7 +18,13 @@ services:
     tmpfs:
       - /scratch:rw,noexec,nosuid,nodev,uid=1000,gid=1000,mode=0700,size=96m
     volumes:
-      - data:/app/data:ro
+      - type: volume
+        source: data
+        target: /app/data/uploads
+        read_only: true
+        volume:
+          subpath: uploads
+          nocopy: true
       - type: bind
         source: ${BACKUP_DIR:?Set a pre-existing backup directory}
         target: /backup
