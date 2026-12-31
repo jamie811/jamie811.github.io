@@ -20,9 +20,12 @@
 !apps/api/src/**
 !apps/web/
 !apps/web/package.json
+!apps/web/site.config.mjs
 !packages/
 !packages/shared/
 !packages/shared/package.json
+!packages/shared/src/
+!packages/shared/src/**
 !packages/publisher/
 !packages/publisher/package.json
 !deploy/

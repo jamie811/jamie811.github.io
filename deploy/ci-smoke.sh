@@ -13,12 +13,15 @@ cat >"$auth_file" <<'JSON'
 JSON
 chmod 444 "$auth_file"
 export ADMIN_AUTH_FILE="$auth_file"
+export ADMIN_CONTENT_GIT_DIR="$(mktemp -d "$dir/.ci-content-git-XXXXXX")"
+chmod 755 "$ADMIN_CONTENT_GIT_DIR"
 compose() { docker compose --env-file /dev/null --project-name "$project" -f "$dir/compose.yml" "$@"; }
 # Only the temporary, per-run CI project and synthetic configuration are removed.
 backup_work=""
 cleanup() {
   compose down -v --timeout 10 || true
   rm -f -- "$auth_file"
+  rmdir -- "$ADMIN_CONTENT_GIT_DIR"
   if [[ -n "$backup_work" ]]; then
     backup_compose down --timeout 10 || true
     sudo rm -rf -- "$backup_work"
@@ -42,7 +45,7 @@ assert.equal(existsSync('/app/apps/web/src/content'),false);
 assert.equal(existsSync('/app/apps/api/src'),false);
 assert.equal(existsSync('/app/secrets'),false);
 const health=await fetch('http://127.0.0.1:3000/api/health');
-assert.deepEqual(await health.json(),{status:'ok',service:'blog-admin',stage:'2-3'});
+assert.deepEqual(await health.json(),{status:'ok',service:'blog-admin',stage:'2-4'});
 assert.equal((await fetch('http://127.0.0.1:3000/')).status,404);
 const base='http://127.0.0.1:3001';
 for (const path of ['/','/api/health','/api/session','/auth/login','/api/content/posts']) {
