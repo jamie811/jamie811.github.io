@@ -105,7 +105,17 @@ backup_compose run --rm --no-deps --entrypoint node backup --input-type=module -
   assert.throws(()=>writeFileSync("/app/data/negative-test","denied"),/EROFS|EACCES/);
   assert(!existsSync("/var/run/docker.sock"));
 '
-result="$(backup_compose run --rm --no-deps backup)"
+if ! result="$(backup_compose run --rm --no-deps backup)"; then
+  # This is an isolated CI runner, with synthetic DB/config/key only. Diagnose
+  # the underlying exception here; production CLI never prints raw errors.
+  backup_compose run --rm --no-deps --entrypoint node backup --input-type=module -e '
+    import {createBackup} from "/app/apps/api/dist/backup.js";
+    import {loadBackupKey} from "/app/apps/api/dist/backup-crypto.js";
+    const key=await loadBackupKey("/run/secrets/backup.key");
+    await createBackup({dataRoot:"/app/data",backupRoot:"/backup",scratchRoot:"/scratch",configRoot:"/run/backup-config",key});
+  ' || true
+  exit 1
+fi
 printf '%s\n' "$result"
 backup_id="$(printf '%s\n' "$result" | sed -n 's/^Verified backup: //p')"
 [[ "$backup_id" =~ ^backup-[0-9]{8}T[0-9]{9}Z-[a-f0-9]{12}$ ]]
