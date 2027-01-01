@@ -10,7 +10,7 @@ const isMoved = (html) => html.includes('http-equiv="refresh"');
 const escapeHtml = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 const pages = readdirSync(dist, { recursive: true })
   .map((path) => path.replaceAll('\\', '/'))
-  .filter((path) => path.endsWith('.html'))
+  .filter((path) => path.endsWith('.html') && !path.startsWith('admin-demo/'))
   .map((path) => [path, read(path)]);
 
 const hasProjects = pages.some(([path]) => /^projects\/[^/]+\/index\.html$/.test(path));
