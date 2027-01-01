@@ -23,10 +23,10 @@
       "type": "taxonomy",
       "id": "tags",
       "state": "live",
-      "sourceRevision": "0000000000000000000000000000000000000000",
-      "contentHash": "96e0494baddfe5e9bc26b8c7bbbe5586ab11d47c88b55fee29e61244e8e46409",
+      "sourceRevision": "d210057ae28548cf5f2059f321e6d5016016159d",
+      "contentHash": "4035c531e2571993fb60fa44e8ff84a9d8549d465f3936c3aedadfbad500eb68",
       "firstPublishedAt": "2026-12-29T00:00:00Z",
-      "lastPublishedAt": "2026-12-29T00:00:00Z"
+      "lastPublishedAt": "2027-01-01T08:44:52Z"
     },
     {
       "type": "settings",

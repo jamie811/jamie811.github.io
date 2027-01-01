@@ -3,3 +3,6 @@ tags:
     name: Troubleshooting
   - id: tech-review
     name: Tech Review
+  - id: test-source
+    name: 검증용 원본
+    description: 분류 병합 테스트
