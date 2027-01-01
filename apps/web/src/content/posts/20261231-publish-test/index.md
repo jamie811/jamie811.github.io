@@ -13,7 +13,7 @@ references: []
 technologyVersions: []
 relatedPosts: []
 featured: false
-categoryId: "test-category"
+categoryId: "development"
 ---
 ## 게시글 발행 테스트
 
