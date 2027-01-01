@@ -14,10 +14,10 @@
       "type": "taxonomy",
       "id": "categories",
       "state": "live",
-      "sourceRevision": "0000000000000000000000000000000000000000",
-      "contentHash": "fe04d40a08b2632a345ca857050e2d5b5fc88d29b64ffb9da4e9cb32cd766dce",
+      "sourceRevision": "95d6d3e692157bc55dbe398e6e5152449832ecd3",
+      "contentHash": "f81c4e2e86274710dcc0eb0fd635f89891b1ad135f1ec6c965c386be7226f700",
       "firstPublishedAt": "2026-12-29T00:00:00Z",
-      "lastPublishedAt": "2026-12-29T00:00:00Z"
+      "lastPublishedAt": "2027-01-01T12:06:01Z"
     },
     {
       "type": "taxonomy",
