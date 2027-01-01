@@ -6,3 +6,6 @@ tags:
   - id: test-source
     name: 검증용 원본
     description: 분류 병합 테스트
+  - id: test-target
+    name: 검증용 대체
+    description: 분류 대체 테스트
