@@ -13,6 +13,9 @@ import type { PublicationService } from './publication-service.ts';
 import { uploadRoutes } from './media-routes.ts';
 import { contentRoutes } from './content-routes.ts';
 import type { ContentService } from './content-service.ts';
+import { taxonomyRoutes } from './taxonomy-routes.ts';
+import { TaxonomyService } from './taxonomy-service.ts';
+import { dashboard } from './dashboard.ts';
 import type { AuthStore } from './auth-store.ts';
 
 export const SESSION_COOKIE = '__Host-admin-session';
@@ -86,7 +89,7 @@ export function createApp(uiDirectory: string, {config, verifyAccess, githubIden
     deleteCookie(c, FLOW_COOKIE, cookieOptions);
     return c.json({ authenticated: false });
   });
-  app.get('/api/health', (c) => c.json({ status: 'ok', service: 'blog-admin', stage: '2-6' }));
+  app.get('/api/health', (c) => c.json({ status: 'ok', service: 'blog-admin', stage: '2-7' }));
 
   app.get('/', async (c) => {
     try { return c.html(await readFile(join(uiDirectory, 'index.html'), 'utf8')); }
@@ -102,6 +105,7 @@ export function createApp(uiDirectory: string, {config, verifyAccess, githubIden
   });
   if (content) {app.route('/api/content',contentRoutes(content,config.githubUserId));if(content.media)app.route('/api/uploads',uploadRoutes(content));}
   if(publication)app.route('/api/publication',publicationRoutes(publication,config.githubUserId));
+  if(content&&publication){app.route('/api/taxonomy',taxonomyRoutes(new TaxonomyService(content,publication),config.githubUserId));app.get('/api/dashboard',async c=>c.json(await dashboard(content,publication)));}
   app.notFound((c) => c.json({ code: 'NOT_FOUND', message: '요청한 경로가 없습니다.' }, 404));
   app.onError((_error, c) => c.json({ code: 'INTERNAL_ERROR', message: '요청을 처리할 수 없습니다.' }, 500));
   return app;

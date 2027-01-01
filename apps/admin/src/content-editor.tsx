@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { MediaPanel } from './media-panel';
 import { PublicationPanel, PublicationJobs } from './publication-panel';
 import type { PublishAction } from './publication-panel';
+import { Dashboard, TaxonomyWorkspace, useTaxonomy } from './admin-overview';
 import { ContentPreview } from './content-preview';
 import type { ChangeEvent } from 'react';
 
@@ -137,6 +138,7 @@ function Editor({initial,csrf,onClose,onLogout,busyLogout}:{initial:Detail;csrf:
     change({...current.current,body:text.slice(0,start)+before+text.slice(start,end)+after+text.slice(end)});
     requestAnimationFrame(()=>{input.focus();input.setSelectionRange(start+before.length,end+before.length);});
   }
+  const taxonomy=useTaxonomy(csrf,initial.entry.type!=='pages');
   const f=draft.frontmatter,seoFields=obj(f.seo);
   const input=(name:string,key:string,placeholder='',optional=false)=> <label>{name}<input value={str(f[key])} placeholder={placeholder} onChange={e=>field(key,optional&&!e.target.value?undefined:e.target.value)} disabled={working}/></label>;
   const errorDetails=obj(error?.details);
@@ -161,7 +163,7 @@ function Editor({initial,csrf,onClose,onLogout,busyLogout}:{initial:Detail;csrf:
       }} onCover={(name,alt)=>field('cover',{src:'./'+name,alt})} onOg={name=>seo('ogImage','./'+name)}/>
     </section><aside className="editor-meta" aria-label="콘텐츠 설정">
       <h2>콘텐츠 정보</h2>
-      {initial.entry.type!=='pages'&&<>{input('Slug','slug','my-post')}{initial.entry.type==='posts'&&input('카테고리 ID','categoryId')}<ListField label="태그 ID (쉼표로 구분)" value={f.tagIds} onChange={v=>field('tagIds',v)} disabled={working}/></>}
+      {initial.entry.type!=='pages'&&<>{input('Slug','slug','my-post')}{initial.entry.type==='posts'&&(taxonomy.data?<label>카테고리<select value={str(f.categoryId)} disabled={working} onChange={e=>field('categoryId',e.target.value)}><option value="">선택</option>{str(f.categoryId)&&!taxonomy.data.categories.some(c=>c.id===f.categoryId)&&<option value={str(f.categoryId)}>{str(f.categoryId)} (현재 원본)</option>}{taxonomy.data.categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>:input('카테고리 ID','categoryId'))}{taxonomy.data?<fieldset className="taxonomy-tags"><legend>태그</legend>{[...taxonomy.data.tags,...(Array.isArray(f.tagIds)?f.tagIds.filter((id):id is string=>typeof id==='string'&&!taxonomy.data!.tags.some(t=>t.id===id)).map(id=>({id,name:id+' (현재 원본)',count:0})):[])].map(t=><label key={t.id} className="confirm-taxonomy"><input type="checkbox" disabled={working} checked={Array.isArray(f.tagIds)&&f.tagIds.includes(t.id)} onChange={e=>{const current=Array.isArray(f.tagIds)?f.tagIds.filter((x):x is string=>typeof x==='string'):[];field('tagIds',e.target.checked?[...new Set([...current,t.id])]:current.filter(x=>x!==t.id));}}/>{t.name}</label>)}</fieldset>:<ListField label="태그 ID (쉼표로 구분)" value={f.tagIds} onChange={v=>field('tagIds',v)} disabled={working}/>}</>}
       {initial.entry.type==='projects'&&<>{input('역할','role')}{input('시작 월','periodStart','2026-12',true)}{input('종료 월','periodEnd','2026-12',true)}<ListField label="기술 스택" value={f.stack} onChange={v=>field('stack',v)} disabled={working}/></>}
       <label>핵심 요약 <span className="meta">{str(f.summary).length}/400</span><textarea rows={4} value={str(f.summary)} onChange={e=>field('summary',e.target.value||undefined)} disabled={working}/></label>
       {initial.entry.type!=='pages'&&obj(f.cover).src!==undefined&&<button type="button" className="action-secondary" onClick={()=>field('cover',undefined)} disabled={working}>표지 이미지 해제</button>}
@@ -179,6 +181,7 @@ function Editor({initial,csrf,onClose,onLogout,busyLogout}:{initial:Detail;csrf:
 }
 export function ContentWorkspace({csrf,onLogout,busyLogout}:{csrf:string;onLogout:()=>void;busyLogout:boolean}){
   const [kind,setKind]=useState<Kind>('posts'),[items,setItems]=useState<Item[]>([]),[gitStatus,setGitStatus]=useState<GitStatus>('not-configured'),[loading,setLoading]=useState(true),[message,setMessage]=useState(''),[detail,setDetail]=useState<Detail|null>(null),[query,setQuery]=useState(''),[filter,setFilter]=useState(''),[category,setCategory]=useState(''),[tag,setTag]=useState(''),[sort,setSort]=useState('recent'),[creating,setCreating]=useState(false),[newId,setNewId]=useState('');
+  const [section,setSection]=useState<'dashboard'|'content'|'taxonomy'>('dashboard');
   const sequence=useRef(0);
   async function load(type:Kind){
     const seq=++sequence.current;setLoading(true);setMessage('');setItems([]);
@@ -186,17 +189,20 @@ export function ContentWorkspace({csrf,onLogout,busyLogout}:{csrf:string;onLogou
     catch(e){if(sequence.current===seq)setMessage(errorMessage(e));}
     finally{if(sequence.current===seq)setLoading(false);}
   }
-  useEffect(()=>{void load(kind);return()=>{sequence.current++;};},[kind,csrf]);
+  useEffect(()=>{if(section==='content')void load(kind);return()=>{sequence.current++;};},[kind,csrf,section]);
   async function open(id:string){setLoading(true);setMessage('');try{setDetail(await api<Detail>(route(kind,id),csrf));}catch(e){setMessage(errorMessage(e));}finally{setLoading(false);}}
   async function create(){setLoading(true);setMessage('');try{const entry=await api<Entry>(route(kind),csrf,'POST',{id:kind==='pages'?'about':newId.trim()});setCreating(false);setNewId('');setDetail({entry,dirty:true,gitStatus,remoteChanged:false});}catch(e){setMessage(errorMessage(e));}finally{setLoading(false);}}
   const visible=items.filter(e=>(!query||str(e.frontmatter.title).toLowerCase().includes(query.toLowerCase())||e.id.includes(query.toLowerCase()))&&(!filter||e.frontmatter.status===filter)&&(!category||e.frontmatter.categoryId===category)&&(!tag||Array.isArray(e.frontmatter.tagIds)&&e.frontmatter.tagIds.includes(tag))).sort((a,b)=>sort==='title'?str(a.frontmatter.title).localeCompare(str(b.frontmatter.title),'ko'):(b.updatedAt||Date.parse(str(b.frontmatter.updatedAt)||str(b.frontmatter.createdAt))||0)-(a.updatedAt||Date.parse(str(a.frontmatter.updatedAt)||str(a.frontmatter.createdAt))||0));
   if(detail)return <Editor key={detail.entry.type+'/'+detail.entry.id} initial={detail} csrf={csrf} onClose={()=>{setDetail(null);void load(kind);}} onLogout={onLogout} busyLogout={busyLogout}/>;
-  return <main className="workspace"><header className="workspace-header"><div><p className="eyebrow">해 뜰 때까지 / 관리자</p><h1>콘텐츠</h1><p className="meta">{gitStatus==='connected'?'비공개 Git 연결됨':gitStatus==='unavailable'?'Git 원본 연결 오류 · 로컬 편집본 표시':'Git 연결 미설정 · 로컬 편집본 표시'}</p></div><div className="controls"><button className="action-secondary" disabled={busyLogout} onClick={onLogout}>로그아웃</button></div></header>
+  return <main className="workspace"><header className="workspace-header"><div><p className="eyebrow">해 뜰 때까지 / 관리자</p><h1>{section==='dashboard'?'대시보드':section==='taxonomy'?'분류 관리':'콘텐츠'}</h1>{section==='content'&&<p className="meta">{gitStatus==='connected'?'비공개 Git 연결됨':gitStatus==='unavailable'?'Git 원본 연결 오류 · 로컬 편집본 표시':'Git 연결 미설정 · 로컬 편집본 표시'}</p>}</div><div className="controls"><button className="action-secondary" disabled={busyLogout} onClick={onLogout}>로그아웃</button></div></header>
+    <nav className="tabs overview-nav" aria-label="관리자 메뉴">{([['dashboard','대시보드'],['content','콘텐츠'],['taxonomy','분류 관리']] as const).map(([id,label])=><button key={id} aria-current={id===section?'page':undefined} type="button" onClick={()=>setSection(id)}>{label}</button>)}</nav>
+    {section==='dashboard'?<Dashboard csrf={csrf} openContent={()=>setSection('content')} openTaxonomy={()=>setSection('taxonomy')}/>:section==='taxonomy'?<TaxonomyWorkspace csrf={csrf}/>:<>
     <PublicationJobs csrf={csrf}/>
     <nav className="tabs" aria-label="콘텐츠 유형">{(Object.keys(kinds) as Kind[]).map(type=><button key={type} aria-current={kind===type?'page':undefined} type="button" disabled={loading} onClick={()=>{setKind(type);setCategory('');setTag('');setCreating(false);}}>{kinds[type]}</button>)}</nav>
     <div className="filters"><label>제목 검색<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="제목 또는 ID"/></label><label>상태<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="">전체</option><option value="draft">초안</option><option value="published">발행 의도</option><option value="archived">보관</option></select></label>{kind==='posts'&&<label>분류<input value={category} onChange={e=>setCategory(e.target.value)} placeholder="카테고리 ID"/></label>}{kind!=='pages'&&<label>태그<input value={tag} onChange={e=>setTag(e.target.value)} placeholder="태그 ID"/></label>}<label>정렬<select value={sort} onChange={e=>setSort(e.target.value)}><option value="recent">최근 수정</option><option value="title">제목</option></select></label><button className="action" disabled={loading} onClick={()=>setCreating(true)}>새 {kinds[kind]}</button></div>
     {creating&&<section className="notice"><h2>새 {kinds[kind]}</h2>{kind!=='pages'&&<label>콘텐츠 ID<input value={newId} onChange={e=>setNewId(e.target.value)} placeholder="영문 소문자, 숫자, 하이픈"/></label>}<div className="controls"><button className="action-secondary" onClick={()=>setCreating(false)}>취소</button><button className="action" disabled={loading} onClick={()=>{void create();}}>작성 시작</button></div></section>}
     {message&&<p role="alert" className="notice">{message} <button className="action-secondary" type="button" onClick={()=>{void load(kind);}}>다시 불러오기</button></p>}
     {loading?<p role="status">불러오는 중…</p>:visible.length===0?<p className="empty">표시할 콘텐츠가 없습니다.</p>:<ul className="entries">{visible.map(item=><li key={item.id}><div><h2>{str(item.frontmatter.title)||'제목 없음'}</h2><p className="meta">{item.id} · {str(item.frontmatter.status)} · {item.dirty?'임시저장본':'원본'}</p></div><div className="controls">{publicUrl(item)&&<a href={publicUrl(item)!} target="_blank" rel="noopener noreferrer" className="meta">공개 주소 확인</a>}<button className="action-secondary" onClick={()=>{void open(item.id);}}>편집</button></div></li>)}</ul>}
+    </>}
   </main>;
 }

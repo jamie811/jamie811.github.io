@@ -387,3 +387,17 @@ test('실제 사이트에서 버전과 페이지를 확인한다', async (t) => 
   assert.match((await confirm([{ path: '/blog/b/', live: true }])) ?? '', /열리지 않습니다/);
   assert.match((await confirm([{ path: '/blog/a/', live: false }])) ?? '', /아직 열립니다/);
 });
+
+test('분류와 참조 글을 한 발행으로 병합하고 초안은 공개하지 않는다',async t=>{
+  const {write,publish,prepare,read,repository}=await setup(t);
+  const tags=await readFile(join(sample,'taxonomy/tags.yml'),'utf8');
+  const first=await write({'taxonomy/tags.yml':tags+'  - id: merge-old\n    name: Old\n  - id: merge-new\n    name: New\n','posts/tax-test/index.md':post('tax-test',{extra:'tagIds: [merge-old]\n'}),'posts/private-draft/index.md':post('private-draft',{status:'draft',body:MARKER,extra:'tagIds: [merge-old]\n'})});
+  await publish('taxonomy/tags, post/tax-test',first);
+  const next=await write({'taxonomy/tags.yml':tags+'  - id: merge-new\n    name: New\n','posts/tax-test/index.md':post('tax-test',{extra:'tagIds: [merge-new]\n'}),'posts/private-draft/index.md':post('private-draft',{status:'draft',body:MARKER,extra:'tagIds: [merge-new]\n'})});
+  await assert.rejects(prepare('taxonomy/tags',next));
+  assert.match(await read('posts/tax-test/index.md'),/merge-old/);
+  await publish('taxonomy/tags, post/tax-test',next);
+  assert.match(await read('posts/tax-test/index.md'),/merge-new/);
+  assert.doesNotMatch(await read('taxonomy/tags.yml'),/merge-old/);
+  assert.equal(existsSync(join(repository,CONTENT_ROOT,'posts/private-draft/index.md')),false);
+});

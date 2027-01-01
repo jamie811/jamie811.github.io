@@ -20,6 +20,7 @@ function dirty(e:Entry){
 export class ContentService {
   readonly db:DatabaseSync;
   readonly git:ContentGit|undefined;
+  taxonomyBusy=false;
   readonly committing=new Set<string>();
   readonly transitioning=new Set<string>();
   readonly media:MediaService|undefined;
@@ -55,6 +56,7 @@ export class ContentService {
     throw new ContentError(gitStatus==='unavailable'?'GIT_UNAVAILABLE':'NOT_FOUND',gitStatus==='unavailable'?'Git 원본을 확인할 수 없습니다.':'콘텐츠가 없습니다.',gitStatus==='unavailable'?503:404);
   }
   async create(type:ContentType,input:unknown,actor:string){
+    if(this.taxonomyBusy)throw new ContentError('TAXONOMY_BUSY','분류 변경 중입니다. 잠시 후 다시 시도하세요.',409);
     if(!isRecord(input)||!validId(type,input.id))throw new ContentError('INVALID_ID','ID를 확인하세요.',400);
     const id=input.id,now=Date.now();
     if(this.row(type,id))throw new ContentError('DRAFT_EXISTS','이미 편집본이 있습니다.',409);
@@ -69,6 +71,7 @@ export class ContentService {
     return this.save(type,id,{body:'',frontmatter,baseRevision:null,version:0},actor);
   }
   save(type:ContentType,id:string,input:unknown,actor:string){
+    if(this.taxonomyBusy)throw new ContentError('TAXONOMY_BUSY','분류 변경 중입니다. 잠시 후 다시 시도하세요.',409);
     if(this.transitioning.has(type+'/'+id))throw new ContentError('COMMIT_BUSY','발행용 원본을 고정하는 중입니다.',409);
     const version=validatedVersion(input),data=draftInput(type,id,input);
     if(!isRecord(input)||!validRevision(input.baseRevision))throw new ContentError('INVALID_REVISION','원본 버전을 확인하세요.',400);
@@ -86,6 +89,7 @@ export class ContentService {
     return this.row(type,id)!;
   }
   async commit(type:ContentType,id:string,input:unknown,actor:string){
+    if(this.taxonomyBusy)throw new ContentError('TAXONOMY_BUSY','분류 변경 중입니다. 잠시 후 다시 시도하세요.',409);
     const version=validatedVersion(input);
     if(!isRecord(input)||!validRevision(input.baseRevision))throw new ContentError('INVALID_REVISION','원본 버전을 확인하세요.',400);
     const saved=this.row(type,id);
@@ -112,6 +116,7 @@ export class ContentService {
   }
   // Only the explicit publication endpoint may change source status.
   async preparePublication(type:ContentType,id:string,input:unknown,action:PublicationAction,actor:string){
+    if(this.taxonomyBusy)throw new ContentError('TAXONOMY_BUSY','분류 변경 중입니다. 잠시 후 다시 시도하세요.',409);
     const version=validatedVersion(input);
     if(!isRecord(input)||!validRevision(input.baseRevision)||input.baseRevision===null||!this.git)throw new ContentError('INVALID_REVISION','먼저 Git에 원본을 저장하세요.',400);
     if(action==='unpublish'&&type==='pages')throw new ContentError('INVALID_STATUS','소개 페이지는 사이트에 필수입니다.',422);
@@ -138,6 +143,7 @@ export class ContentService {
     }finally{this.transitioning.delete(key);this.committing.delete(key);}
   }
   async rebase(type:ContentType,id:string,input:unknown,actor:string){
+    if(this.taxonomyBusy)throw new ContentError('TAXONOMY_BUSY','분류 변경 중입니다. 잠시 후 다시 시도하세요.',409);
     const version=validatedVersion(input);
     if(!isRecord(input)||!validRevision(input.revision)||!this.git)throw new ContentError('INVALID_REVISION','원본 버전을 확인하세요.',400);
     const key=type+'/'+id;

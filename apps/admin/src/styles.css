@@ -87,3 +87,10 @@
 .publication-jobs{list-style:none;margin:0;padding:0;display:grid;gap:.5rem}
 .publication-jobs li{display:flex;gap:.65rem;justify-content:space-between;align-items:center;border-top:1px solid;padding-top:.65rem;flex-wrap:wrap;overflow-wrap:anywhere}
 .publication-jobs p{margin:.2rem 0}
+
+.overview-nav{border-bottom:1px solid;flex-wrap:wrap}.overview-head{justify-content:space-between;margin:18px 0;gap:12px}.overview-head .tabs{margin:0;flex-wrap:wrap}
+.overview-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:16px 0}
+.overview-stat{border:1px solid;border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:6px;min-width:0}.overview-stat strong{font-size:clamp(18px,3vw,30px);line-height:1.2;overflow-wrap:anywhere}
+.overview-section{border-top:1px solid;margin:20px 0;padding:12px 0}.overview-section h2{margin-bottom:8px}
+.workspace .confirm-taxonomy{display:flex;align-items:flex-start;gap:8px;font-weight:500;margin:8px 0}.workspace .confirm-taxonomy input{width:auto;flex-shrink:0;margin-top:4px;accent-color:#b4400a}
+.taxonomy-tags{border:1px solid;border-radius:5px;padding:10px;margin:12px 0;max-height:220px;overflow:auto}.taxonomy-tags legend{font-size:13px;font-weight:600}.workspace .entries li{flex-wrap:wrap}

@@ -8,7 +8,7 @@ const privateKey=generateKeyPairSync('rsa',{modulusLength:2048}).privateKey.expo
 const repo='/repos/jamie811/tech-blog-content';
 const fields={id:'sample-post',status:'draft',title:'합성',description:'설명',categoryId:'dev',slug:'sample-post',createdAt:'2026-12-31T00:00:00Z'};
 const path='posts/sample-post/index.md';
-function fixture(){
+function fixture(taxonomy=false){
   const files=new Map<string,string|Buffer>([['taxonomy/categories.yml','categories:\n  - id: dev\n    name: Dev\n'],['taxonomy/tags.yml','tags: []\n']]);
   let head='a'.repeat(40),writes=0,lose=false,moveHead=false,privateRepo=true;
   function reply(data:unknown,status=200){return new Response(JSON.stringify(data),{status});}
@@ -28,7 +28,7 @@ function fixture(){
     if(p===repo+'/git/trees/'+'c'.repeat(40))return reply({truncated:false,tree:[...files].map(([path,s])=>({path,sha:blobRevision(s),mode:'100644',type:'blob',size:Buffer.byteLength(s)}))});
     if(p.startsWith(repo+'/git/blobs/')){const found=[...files.values()].find(s=>blobRevision(s)===p.split('/').at(-1));assert.notEqual(found,undefined);return reply({sha:blobRevision(found!),encoding:'base64',content:Buffer.from(found!).toString('base64')});}
     if(p==='/graphql'){
-      const data=JSON.parse(String(init?.body));const input=data.variables.input;assert.equal(input.branch.repositoryNameWithOwner,'jamie811/tech-blog-content');assert.equal(input.branch.branchName,'main');assert.equal(input.expectedHeadOid,head);assert.equal(input.fileChanges.additions[0].path,path);for(const a of input.fileChanges.additions)assert.match(a.path,/^posts\/sample-post\/(?:index\.md|[a-z0-9_-]+\.webp)$/);
+      const data=JSON.parse(String(init?.body));const input=data.variables.input;assert.equal(input.branch.repositoryNameWithOwner,'jamie811/tech-blog-content');assert.equal(input.branch.branchName,'main');assert.equal(input.expectedHeadOid,head);if(taxonomy){assert.equal(input.fileChanges.additions[0].path,'taxonomy/categories.yml');assert.equal(input.fileChanges.additions.length,2);assert.equal(input.fileChanges.additions[1].path,path);}else{assert.equal(input.fileChanges.additions[0].path,path);for(const a of input.fileChanges.additions)assert.match(a.path,/^posts\/sample-post\/(?:index\.md|[a-z0-9_-]+\.webp)$/);}
       if(moveHead){moveHead=false;head='d'.repeat(40);files.set(path,serialize('posts','sample-post','external edit',fields));return reply({errors:[{message:'head changed'}]});}
       writes++;for(const a of input.fileChanges.additions)files.set(a.path,a.path===path?Buffer.from(a.contents,'base64').toString():Buffer.from(a.contents,'base64'));head='b'.repeat(40);
       if(lose){lose=false;throw Error('response lost');}
@@ -88,4 +88,16 @@ test('only explicit publish or withdraw can change source status; no body change
   assert.notEqual(withdrawn.revision,published.revision);
   assert.match(String(f.files.get(path)),/status: archived/);
   assert.equal(f.writes(),3);
+});
+
+test('taxonomy migration uses one guarded Git commit and reconciles response loss',async()=>{
+  const f=fixture(true);
+  f.files.set(path,serialize('posts','sample-post','body',fields));
+  const snapshot=await f.git.taxonomySnapshot!();
+  assert.equal(snapshot.categories[0]?.id,'dev');assert.equal(snapshot.entries[0]?.id,'sample-post');
+  f.lose();
+  const revision=await f.git.commitTaxonomy!(snapshot.head,[{path:'taxonomy/categories.yml',source:'categories:\n  - id: other\n    name: Other\n'},{path,source:serialize('posts','sample-post','body',{...fields,categoryId:'other'})}]);
+  assert.equal(revision,'b'.repeat(40));assert.equal(f.writes(),1);
+  assert.equal((await f.git.taxonomySnapshot!()).categories[0]?.id,'other');
+  await assert.rejects(f.git.commitTaxonomy!(revision,[{path:'.github/workflows/publish.yml',source:'bad'}]),(e:unknown)=>e instanceof ContentError&&e.code==='TAXONOMY_INVALID');
 });

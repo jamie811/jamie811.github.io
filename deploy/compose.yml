@@ -33,6 +33,12 @@ services:
         read_only: true
         bind:
           create_host_path: false
+      - type: bind
+        source: ${ADMIN_BACKUP_STATUS_DIR:-../backups}
+        target: /run/backup-status
+        read_only: true
+        bind:
+          create_host_path: false
     tmpfs:
       - /tmp:rw,noexec,nosuid,nodev,uid=1000,gid=1000,mode=0700,size=96m
     healthcheck:

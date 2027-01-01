@@ -4,8 +4,8 @@ import type { PublishTarget } from './publication-actions.ts';
 const raw='https://raw.githubusercontent.com/jamie811/jamie811.github.io/';
 const sha=(v:unknown):v is string=>typeof v==='string'&&/^[a-f0-9]{40}$/.test(v);
 export type PublicState={state:'live'|'not-live'|'unknown';releaseCommit?:string;sourceRevision?:string;url?:string;slug?:string;reason?:string};
-export type PublicObserver=(target:Pick<PublishTarget,'type'|'id'|'slug'|'previousSlugs'>)=>Promise<PublicState>;
-const publicPath=(type:PublishTarget['type'],slug?:string)=>type==='page'?'/about/':slug&&slugSchema.safeParse(slug).success?'/'+(type==='post'?'blog':'projects')+'/'+slug+'/':null;
+export type PublicObserver=((target:Pick<PublishTarget,'type'|'id'|'slug'|'previousSlugs'>)=>Promise<PublicState>) & {summary?:()=>Promise<{posts:number;projects:number}|null>};
+const publicPath=(type:PublishTarget['type'],slug?:string)=>type==='taxonomy'?'/blog/':type==='page'?'/about/':slug&&slugSchema.safeParse(slug).success?'/'+(type==='post'?'blog':'projects')+'/'+slug+'/':null;
 export function createPublicObserver(site:string,request:typeof fetch=fetch):PublicObserver{
   const origin=new URL(site);if(origin.protocol!=='https:'||origin.username||origin.password||origin.pathname!=='/')throw Error('Invalid public site configuration');
   const fetchGet=(url:URL)=>request(url,{redirect:'error',signal:AbortSignal.timeout(8000),headers:{'Cache-Control':'no-cache'}});
@@ -23,7 +23,7 @@ export function createPublicObserver(site:string,request:typeof fetch=fetch):Pub
     })();
     cache={until:Date.now()+15000,value};return value;
   }
-  return async target=>{
+  const observe:PublicObserver=async target=>{
     try{
       const {releaseCommit,manifest}=await deployed();
       const item=manifest.items.find(i=>i.type===target.type&&i.id===target.id);
@@ -39,4 +39,6 @@ export function createPublicObserver(site:string,request:typeof fetch=fetch):Pub
       return {state:'unknown',releaseCommit,sourceRevision:item?.sourceRevision,reason:'페이지 응답과 배포 기록이 다릅니다.'};
     }catch{return {state:'unknown',reason:'사이트 또는 배포 기록 확인 필요'};}
   };
+  observe.summary=async()=>{try{const {manifest}=await deployed();return {posts:manifest.items.filter(x=>x.type==='post'&&x.state==='live').length,projects:manifest.items.filter(x=>x.type==='project'&&x.state==='live').length};}catch{return null;}};
+  return observe;
 }

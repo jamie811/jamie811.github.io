@@ -4,12 +4,16 @@ import { imageName, imageReferences, maxInput, maxCommitMedia } from './media.ts
 import { categoriesSchema, tagsSchema } from '@blog/shared';
 import { ContentError, isRecord, isType, validId, pathFor, parseSource, blobRevision, serialize, schemaFields } from './content-model.ts';
 import type { ContentType, Fields } from './content-model.ts';
+import { taxonomyItems } from './taxonomy-model.ts';
+import type { TaxonomySnapshot, TaxonomyFile } from './taxonomy-model.ts';
 
 type TreeFile={path:string;sha:string;mode:string;size:number;type:string};
 export interface RemoteEntry {type:ContentType;id:string;source:string;revision:string;head:string}
 export type PublicationAction='publish'|'unpublish';
 export interface ContentGit {
   list(type:ContentType):Promise<RemoteEntry[]>;
+  taxonomySnapshot?():Promise<TaxonomySnapshot>;
+  commitTaxonomy?(head:string,files:TaxonomyFile[]):Promise<string>;
   get(type:ContentType,id:string):Promise<RemoteEntry|null>;
   listImages?(type:ContentType,id:string):Promise<string[]>;
   getImage?(type:ContentType,id:string,name:string):Promise<Buffer|null>;
@@ -63,6 +67,29 @@ export function createContentGit(config:{appId:string;installationId:string;priv
   }
   return {
     get,
+    async taxonomySnapshot(){
+      const {head,tree}=await snapshot();
+      const readTax=async(kind:'categories'|'tags')=>{
+        const file=tree.find(f=>f.path==='taxonomy/'+kind+'.yml');if(!file)throw unavailable();
+        return {items:taxonomyItems(kind,await readBlob(file)),revision:file.sha};
+      };
+      const files=tree.filter(f=>/^(posts|projects)\/[a-z0-9-]+\/index\.md$/.test(f.path));
+      if(files.length>400)throw unavailable();
+      const entries:RemoteEntry[]=[];
+      for(let i=0;i<files.length;i+=8)entries.push(...await Promise.all(files.slice(i,i+8).map(f=>{const [type,id]=f.path.split('/');if(!isType(type!)||!validId(type!,id))throw unavailable();return read(type!,id!,f,head);})));
+      const categories=await readTax('categories'),tags=await readTax('tags');
+      return {head,categories:categories.items,tags:tags.items,entries,revisions:{categories:categories.revision,tags:tags.revision}};
+    },
+    async commitTaxonomy(head,files){
+      if(!sha(head)||!files.length||files.length>200||new Set(files.map(f=>f.path)).size!==files.length||files.filter(f=>/^taxonomy\/(categories|tags)\.yml$/.test(f.path)).length!==1||files.some(f=>!(/^(posts|projects)\/[a-z0-9-]+\/index\.md$/.test(f.path)||/^taxonomy\/(categories|tags)\.yml$/.test(f.path))))throw new ContentError('TAXONOMY_INVALID','변경 경로를 확인하세요.',422);
+      try{
+        const result=await json('/graphql',await token(),'POST',{query:'mutation Change($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }',variables:{input:{branch:{repositoryNameWithOwner:repository,branchName:'main'},expectedHeadOid:head,message:{headline:'content: update taxonomy'},fileChanges:{additions:files.map(f=>({path:f.path,contents:Buffer.from(f.source).toString('base64')}))}}}});
+        if(isRecord(result)&&!result.errors&&isRecord(result.data)&&isRecord(result.data.createCommitOnBranch)&&isRecord(result.data.createCommitOnBranch.commit)&&sha(result.data.createCommitOnBranch.commit.oid))return result.data.createCommitOnBranch.commit.oid;
+      }catch{/* reconcile without overwriting */}
+      const current=await snapshot();
+      if(files.every(f=>current.tree.some(t=>t.path===f.path&&t.sha===blobRevision(f.source)&&t.mode==='100644'&&t.type==='blob')))return current.head;
+      throw new ContentError('TAXONOMY_CONFLICT','Git 원본이 변경되었거나 저장 결과를 확인하지 못했습니다. 다시 조회하세요.',409);
+    },
     async listImages(type,id){
       const {tree}=await snapshot(),prefix=type+'/'+id+'/';
       return tree.filter(f=>f.path.startsWith(prefix)&&f.mode==='100644'&&f.type==='blob'&&f.size<=maxInput&&imageName(f.path.slice(prefix.length))).map(f=>f.path.slice(prefix.length)).slice(0,200);
