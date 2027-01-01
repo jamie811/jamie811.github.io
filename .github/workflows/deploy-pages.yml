@@ -67,7 +67,10 @@ jobs:
             if curl --silent --show-error --fail --max-time 15 "${PAGE_URL%/}/release.json?commit=${EXPECTED_COMMIT}" -o release.json &&
               node -e 'const data=JSON.parse(require("node:fs").readFileSync("release.json","utf8")); if(data.schemaVersion!==1||data.commit!==process.env.EXPECTED_COMMIT)process.exit(1)' &&
               curl --silent --show-error --fail --max-time 15 "${PAGE_URL%/}/" -o index.html &&
-              [ "$(grep -q 'noindex, nofollow' index.html && echo true || echo false)" = "$EXPECTED_NOINDEX" ]; then
+              [ "$(grep -q 'noindex, nofollow' index.html && echo true || echo false)" = "$EXPECTED_NOINDEX" ] &&
+              curl --silent --show-error --fail --max-time 15 "${PAGE_URL%/}/admin-demo/?commit=${EXPECTED_COMMIT}" -o demo.html &&
+              grep -q 'name="robots" content="noindex, nofollow"' demo.html &&
+              grep -q "connect-src 'none'" demo.html; then
               echo "Verified live site for $EXPECTED_COMMIT"
               exit 0
             fi
