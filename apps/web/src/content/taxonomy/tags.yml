@@ -3,6 +3,3 @@ tags:
     name: Troubleshooting
   - id: tech-review
     name: Tech Review
-  - id: test-target
-    name: 검증용 대체 수정
-    description: 분류 대체 테스트
